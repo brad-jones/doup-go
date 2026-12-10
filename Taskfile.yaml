@@ -16,6 +16,7 @@ tasks:
       - task: init:git
       - task: init:lefthook
       - task: init:bun
+      - task: init:go
       - task: init:apm
 
   init:git:
@@ -54,6 +55,18 @@ tasks:
     cmds:
       - bun install {{if .CI}}--frozen-lockfile{{end}}
 
+  init:go:
+    desc: Download Go module dependencies for every module in the go.work workspace.
+    summary: |
+      see: <https://go.dev/ref/mod#go-mod-download>
+    sources:
+      - go.work
+      - go.work.sum
+      - projects/**/go.mod
+      - projects/**/go.sum
+    cmds:
+      - go mod download
+
   init:apm:
     desc: Install skills, mcp/lsp server & other agent plugins from one tool.
     summary: |
@@ -79,7 +92,34 @@ tasks:
       # COMMIT_RANGE (eg: base..head) should be set in CI to only check a PR's commits.
       - convco check {{.COMMIT_RANGE}}
       - dprint check
-      - go work edit -json | jaq -r '.Use[].DiskPath' | xargs -I{} golangci-lint run {}/...
+      - |
+        go work edit -json |
+        jaq -r '.Use[].DiskPath' |
+        xargs -I{} sh -c 'echo "Linting $1"; golangci-lint run "$1/..."; rc=$?; echo; exit $rc' _ {}
+
+  test:
+    desc: Run all tests for the project.
+    cmds:
+      - task: test:unit
+      - task: test:integration
+
+  test:unit:
+    desc: Run unit tests for the project (everything outside of a module's tests/ dir).
+    silent: true
+    cmds:
+      - |
+        go work edit -json |
+        jaq -r '.Use[].DiskPath | select(endswith("/tests") | not)' |
+        xargs -I{} sh -c 'echo "Unit testing $1"; go test "$1/..."; rc=$?; echo; exit $rc' _ {}
+
+  test:integration:
+    desc: Run integration tests for the project (only the modules in a tests/ dir).
+    silent: true
+    cmds:
+      - |
+        go work edit -json |
+        jaq -r '.Use[].DiskPath | select(endswith("/tests"))' |
+        xargs -I{} sh -c 'echo "Integration testing $1"; go test -count=1 "$1/..."; rc=$?; echo; exit $rc' _ {}
 
   build:wit:
     desc: Builds the doup plugin WIT package into a wasm file.
