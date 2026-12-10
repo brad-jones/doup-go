@@ -9,6 +9,8 @@ go = ">=1.27.5,<2"
 lefthook = ">=2.3.2,<3"
 task = ">=3.55.0,<4"
 wasm-tools = ">=1.264.0,<2"
+gopls = ">=0.24.0,<0.25"
+gotestsum = ">=1.13.0,<2"
 
 [target.unix.dependencies]
 apm = ">=0.40.0,<0.41"
