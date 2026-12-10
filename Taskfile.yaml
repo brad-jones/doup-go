@@ -71,12 +71,15 @@ tasks:
     desc: Install skills, mcp/lsp server & other agent plugins from one tool.
     summary: |
       see: <https://microsoft.github.io/apm/>
-    if: '[ -z "$CI" ]'
+    if: '[ -n "$APM_TARGET" ] || [ -z "$CI" ]'
     sources:
       - ./.apm/**/*
       - apm.yml
     cmds:
-      - apm install {{if .APM_TARGET}}--target {{.APM_TARGET}}{{end}}
+      # NB: When CI=1, apm forces a frozen install but when using a specific
+      # target apm then wants to re-write the lockfile so we also use --no-frozen
+      # to avoid that edge case.
+      - apm install {{if .APM_TARGET}}--target {{.APM_TARGET}}{{if .CI}} --no-frozen{{end}}{{end}}
       - apm compile --clean {{if .APM_TARGET}}--target {{.APM_TARGET}}{{end}}
 
   fmt:
