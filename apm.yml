@@ -8,6 +8,12 @@ dependencies:
   apm:
     - github/awesome-copilot/skills/git-commit#main
     - tttpob/bioinfo-skills/pixi#main
+  lsp:
+    - name: gopls
+      command: gopls
+      args: ["serve"]
+      extensionToLanguage:
+        ".go": go
 includes: auto
 scripts: {}
 compilation:

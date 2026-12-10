@@ -699,6 +699,41 @@ deployments:
   - .
   active_owner: .
   content_hash: sha256:65fc9bf3ead2cb5bdc8d70ec51c78b827eaff0f8d1fc9f8623c0132260127f6b
+- kind: uri
+  target: lsp
+  value: gopls
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: uri
+  target: lsp
+  value: gopls
+  runtime: copilot
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+lsp_servers:
+- gopls
+lsp_configs:
+  gopls:
+    name: gopls
+    command: gopls
+    args:
+    - serve
+    extensionToLanguage:
+      .go: go
+lsp_target_servers:
+  claude:
+  - gopls
+  copilot:
+  - gopls
+lsp_config_provenance:
+  gopls: project:.
 local_deployed_files:
 - .claude/rules/cgo.md
 - .claude/rules/go-modules.md
