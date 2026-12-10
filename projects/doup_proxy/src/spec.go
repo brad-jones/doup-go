@@ -1,0 +1,205 @@
+package src
+
+import (
+	"encoding/json/v2"
+	"fmt"
+)
+
+// PlaceholderPrefix starts every placeholder, followed by 40 hex chars.
+const PlaceholderPrefix = "doup_"
+
+// OIDCProvider names a provider the proxy can mint a credential from, see OIDCCredential.
+type OIDCProvider string
+
+const (
+	OIDCProviderAzure      OIDCProvider = "azure"
+	OIDCProviderJfrog      OIDCProvider = "jfrog"
+	OIDCProviderAWS        OIDCProvider = "aws"
+	OIDCProviderCloudsmith OIDCProvider = "cloudsmith"
+	OIDCProviderGCP        OIDCProvider = "gcp"
+)
+
+// OIDCCredential is how the proxy mints a short lived credential from an OIDC ID token, the same providers as
+// Dependabot's proxy. Exactly one provider is set. As JSON it's an object tagged by `provider`, eg:
+// `{"provider": "azure", "tenant_id": "t", "client_id": "c"}`.
+type OIDCCredential struct {
+	Azure      *OIDCAzure
+	Jfrog      *OIDCJfrog
+	AWS        *OIDCAWS
+	Cloudsmith *OIDCCloudsmith
+	GCP        *OIDCGCP
+}
+
+// OIDCAzure mints an Azure DevOps access token, via Entra ID workload identity federation.
+type OIDCAzure struct {
+	TenantID string `json:"tenant_id"`
+	ClientID string `json:"client_id"`
+}
+
+// OIDCJfrog mints a JFrog Platform access token.
+type OIDCJfrog struct {
+	// URL is the JFrog Platform, eg: `https://acme.jfrog.io`.
+	URL                 string `json:"url"`
+	ProviderName        string `json:"provider_name"`
+	Audience            string `json:"audience,omitzero"`
+	IdentityMappingName string `json:"identity_mapping_name,omitzero"`
+}
+
+// OIDCAWS mints an AWS CodeArtifact authorization token, via `AssumeRoleWithWebIdentity`.
+type OIDCAWS struct {
+	Region      string `json:"region"`
+	AccountID   string `json:"account_id"`
+	RoleName    string `json:"role_name"`
+	Domain      string `json:"domain"`
+	DomainOwner string `json:"domain_owner"`
+	// Audience defaults to `sts.amazonaws.com`.
+	Audience string `json:"audience,omitzero"`
+}
+
+// OIDCCloudsmith mints a Cloudsmith API token.
+type OIDCCloudsmith struct {
+	Namespace   string `json:"namespace"`
+	ServiceSlug string `json:"service_slug"`
+	Audience    string `json:"audience"`
+	// APIHost defaults to `api.cloudsmith.io`.
+	APIHost string `json:"api_host,omitzero"`
+}
+
+// OIDCGCP mints a Google Cloud access token, via workload identity federation.
+type OIDCGCP struct {
+	// WorkloadIdentityProvider eg: `projects/123/locations/global/workloadIdentityPools/my-pool/providers/my-provider`.
+	WorkloadIdentityProvider string `json:"workload_identity_provider"`
+	// ServiceAccount to impersonate, empty to use the federated token directly.
+	ServiceAccount string `json:"service_account,omitzero"`
+	// Audience defaults to `//iam.googleapis.com/<workload_identity_provider>`.
+	Audience string `json:"audience,omitzero"`
+}
+
+// Provider returns the provider that is set, empty when none is.
+func (c OIDCCredential) Provider() OIDCProvider {
+	switch {
+	case c.Azure != nil:
+		return OIDCProviderAzure
+	case c.Jfrog != nil:
+		return OIDCProviderJfrog
+	case c.AWS != nil:
+		return OIDCProviderAWS
+	case c.Cloudsmith != nil:
+		return OIDCProviderCloudsmith
+	case c.GCP != nil:
+		return OIDCProviderGCP
+	}
+	return ""
+}
+
+func (c OIDCCredential) MarshalJSON() ([]byte, error) {
+	switch provider := c.Provider(); provider {
+	case OIDCProviderAzure:
+		return marshalTagged(provider, c.Azure)
+	case OIDCProviderJfrog:
+		return marshalTagged(provider, c.Jfrog)
+	case OIDCProviderAWS:
+		return marshalTagged(provider, c.AWS)
+	case OIDCProviderCloudsmith:
+		return marshalTagged(provider, c.Cloudsmith)
+	case OIDCProviderGCP:
+		return marshalTagged(provider, c.GCP)
+	}
+	return nil, fmt.Errorf("oidc credential has no provider")
+}
+
+// UnmarshalJSON rejects unknown members, so a typo never silently drops a setting.
+func (c *OIDCCredential) UnmarshalJSON(data []byte) error {
+	var probe struct {
+		Provider OIDCProvider `json:"provider"`
+	}
+	if err := json.Unmarshal(data, &probe); err != nil {
+		return err
+	}
+	*c = OIDCCredential{}
+	switch probe.Provider {
+	case OIDCProviderAzure:
+		return unmarshalTagged(data, &c.Azure)
+	case OIDCProviderJfrog:
+		return unmarshalTagged(data, &c.Jfrog)
+	case OIDCProviderAWS:
+		return unmarshalTagged(data, &c.AWS)
+	case OIDCProviderCloudsmith:
+		return unmarshalTagged(data, &c.Cloudsmith)
+	case OIDCProviderGCP:
+		return unmarshalTagged(data, &c.GCP)
+	}
+	return fmt.Errorf("unknown oidc provider %q", probe.Provider)
+}
+
+type tagged[T any] struct {
+	Provider OIDCProvider `json:"provider"`
+	Fields   *T           `json:",embed"`
+}
+
+func marshalTagged[T any](provider OIDCProvider, fields *T) ([]byte, error) {
+	return json.Marshal(tagged[T]{Provider: provider, Fields: fields})
+}
+
+func unmarshalTagged[T any](data []byte, out **T) error {
+	in := tagged[T]{Fields: new(T)}
+	if err := json.Unmarshal(data, &in, json.RejectUnknownMembers(true)); err != nil {
+		return err
+	}
+	*out = in.Fields
+	return nil
+}
+
+// SecretSource is where the real value of a secret comes from: either Value, the secret itself, or OIDC, minted by
+// the proxy on first use. Exactly one is set. Embedded (inline) in the JSON of secrets as `value` or `oidc`.
+//
+// It formats as `Value(<redacted>)`, so printing it (or anything holding it) never leaks the secret.
+type SecretSource struct {
+	Value string          `json:"value,omitzero"`
+	OIDC  *OIDCCredential `json:"oidc,omitzero"`
+}
+
+// IsOIDC reports whether the secret is minted with OIDC.
+func (s SecretSource) IsOIDC() bool {
+	return s.OIDC != nil
+}
+
+func (s SecretSource) String() string {
+	if s.OIDC != nil {
+		return fmt.Sprintf("OIDC(%s)", s.OIDC.Provider())
+	}
+	return "Value(<redacted>)"
+}
+
+func (s SecretSource) GoString() string {
+	return s.String()
+}
+
+// SessionSecret is a secret a plugin may use but never see.
+type SessionSecret struct {
+	// Name is the secret's name, as the config references it: `${secret:NAME}`.
+	Name string `json:"name"`
+
+	// Placeholder is what the plugin sees instead of the secret, replaced by the proxy in the headers of requests to
+	// Hosts.
+	Placeholder string `json:"placeholder"`
+
+	// Hosts are the only destinations the secret is sent to, see Rule. Requests carrying it anywhere else are blocked.
+	Hosts []string `json:"hosts"`
+
+	Source SecretSource `json:",embed"`
+}
+
+// CacheOptions bounds the response cache.
+type CacheOptions struct {
+	// MaxSize is the most the cache may hold, in bytes.
+	MaxSize uint64 `json:"max_size"`
+
+	// MaxEntrySize is the size, in bytes, above which responses are not cached.
+	MaxEntrySize uint64 `json:"max_entry_size"`
+}
+
+// DefaultCacheOptions is a 1 GiB cache that holds responses of up to 100 MiB.
+func DefaultCacheOptions() CacheOptions {
+	return CacheOptions{MaxSize: 1024 * 1024 * 1024, MaxEntrySize: 100 * 1024 * 1024}
+}

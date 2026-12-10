@@ -1,3 +1,6 @@
 go 1.27.5
 
-use ./projects/doup_config
+use (
+	./projects/doup_config
+	./projects/doup_proxy
+)
