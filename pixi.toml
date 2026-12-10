@@ -1,0 +1,26 @@
+[workspace]
+channels = ["https://prefix.dev/brads-forge", "conda-forge"]
+platforms = ["linux-64", "linux-aarch64", "win-64", "win-arm64", "osx-arm64"]
+
+[dependencies]
+task = ">=3.55.0,<4"
+lefthook = ">=2.3.2,<3"
+dprint = ">=0.66.3,<0.67"
+bun = ">=1.4.5,<2"
+wasm-tools = ">=1.264.0,<2"
+
+[target.unix.dependencies]
+apm = ">=0.40.0,<0.41"
+convco = ">=0.7.2,<0.8"
+wkg = ">=0.16.3,<0.17"
+
+[target.win-64.dependencies]
+apm = ">=0.40.0,<0.41"
+convco = ">=0.7.2,<0.8"
+wkg = ">=0.16.3,<0.17"
+
+[target.unix.activation.env]
+PATH = "$PIXI_PROJECT_ROOT/scripts:$PATH"
+
+[target.win.activation.env]
+PATH = "%PIXI_PROJECT_ROOT%\\scripts;%PATH%"

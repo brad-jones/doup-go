@@ -1,0 +1,35 @@
+# dotenv
+.env
+
+# go-task
+.task/
+
+# pixi environments
+.pixi/*
+!.pixi/config.toml
+
+# node / bun
+node_modules/
+
+# compiled wit contract
+projects/doup_wit/bin/
+
+# APM dependencies
+# NB: Despite the guidance from the APM documentation, we are going to ignore
+# the generated output from APM, instead we have setup hooks to automatically
+# install and compile the APM dependencies when needed.
+apm_modules/
+.agents/
+.apm-local/
+.claude/
+.github/*
+!.github/actions/
+!.github/workflows/
+!.github/pull_request_template.md
+.vscode/lsp.json
+.vscode/mcp.json
+.lsp.json
+.mcp.json
+CLAUDE.md
+AGENTS.md
+/memory.jsonl
