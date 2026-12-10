@@ -30,10 +30,10 @@ func TestEnvNestedObjects(t *testing.T) {
 func TestEnvSingleUnderscoresArePartOfTheKeyAtAnyDepth(t *testing.T) {
 	assert.Equal(t,
 		map[string]any{
-			"git_backend": "grit",
-			"repos":       []any{map[string]any{"auth": map[string]any{"key_path": "/k"}}},
+			"repo_env": "x",
+			"repos":    []any{map[string]any{"auth": map[string]any{"key_path": "/k"}}},
 		},
-		envOf(t, "APP", "APP_GIT_BACKEND", "grit", "APP_REPOS__0__AUTH__KEY_PATH", "/k"),
+		envOf(t, "APP", "APP_REPO_ENV", "x", "APP_REPOS__0__AUTH__KEY_PATH", "/k"),
 	)
 }
 
@@ -56,7 +56,7 @@ func TestEnvPrefixFilters(t *testing.T) {
 }
 
 func TestEnvInvalidSegmentsAreRejected(t *testing.T) {
-	for _, name := range []string{"APP__GIT_BACKEND", "APP_X___Y", "APP_X____Y", "APP_X__", "APP_X_", "APP_"} {
+	for _, name := range []string{"APP__REPO_ENV", "APP_X___Y", "APP_X____Y", "APP_X__", "APP_X_", "APP_"} {
 		_, err := envValue(pairs(name, "secret"), "APP")
 		var invalid *InvalidEnvVarError
 		require.ErrorAs(t, err, &invalid, name)

@@ -29,9 +29,6 @@ type DoupBotConfigFile struct {
 	// copied into those repos' Auth.
 	Auth *DoupBotAuth `json:"auth,omitzero"`
 
-	// GitBackend is the git implementation used to clone every repo.
-	GitBackend GitBackend `json:"git_backend,omitzero"`
-
 	// Concurrency limits how much work doup does at once.
 	Concurrency Concurrency `json:"concurrency,omitzero"`
 
@@ -77,9 +74,6 @@ func (c *DoupBotConfigFile) ToYAML() ([]byte, error) { return toYAML(c) }
 // hydrate fills in defaults, reads any `key_path` into `key`, checks every SSH key is a usable OpenSSH key & every
 // network rule is valid.
 func (c *DoupBotConfigFile) hydrate(baseDir string, view View) error {
-	if c.GitBackend == "" {
-		c.GitBackend = GitBackendGitCLI
-	}
 	c.Concurrency = c.Concurrency.withDefaults()
 
 	for _, name := range slices.Sorted(maps.Keys(c.Secrets)) {
@@ -122,7 +116,7 @@ func (c *DoupBotConfigFile) applyDefaults() {
 }
 
 // LoadBotOrDefault is Load for the bot config, except that a config with no repos is fine when no config file is
-// found, rather than a schema error. So the file is optional, while `DOUP_BOT_*` env vars (eg: the git backend) still
+// found, rather than a schema error. So the file is optional, while `DOUP_BOT_*` env vars (eg: concurrency) still
 // apply. For running doup against a local repo, which needs no repos.
 func LoadBotOrDefault(opts ...Option) (*Loaded[DoupBotConfigFile], error) {
 	o := newOptions(opts)
@@ -146,22 +140,6 @@ func LoadBotOrDefault(opts ...Option) (*Loaded[DoupBotConfigFile], error) {
 	}
 	merged.Repos = nil
 	return &Loaded[DoupBotConfigFile]{Merged: merged}, nil
-}
-
-// GitBackend is which git implementation to use.
-type GitBackend string
-
-const (
-	// GitBackendGitCLI shells out to the `git` executable. The default.
-	GitBackendGitCLI GitBackend = "git_cli"
-
-	// GitBackendGrit uses the pure Go implementation.
-	GitBackendGrit GitBackend = "grit"
-)
-
-// IsZero reports whether it's the default, so it can be left out.
-func (g GitBackend) IsZero() bool {
-	return g == "" || g == GitBackendGitCLI
 }
 
 // Concurrency limits how much work doup does at once, see the schema for what each limit covers. Every limit is 1

@@ -71,7 +71,7 @@ With no file, `Merged` is built from the env alone. Either way it is validated a
 
 `LoadBotOrDefault` is the same, except that a missing file with no `DOUP_BOT_REPOS__*` env vars gives a config with no
 repos rather than a schema error. Local mode (`doup update --local`) uses it, as it needs no repos but still honours the
-rest of the bot config, eg: `DOUP_BOT_GIT_BACKEND`.
+rest of the bot config, eg: `DOUP_BOT_CONCURRENCY__GIT_OPERATIONS`.
 
 `Load`, `LoadBotOrDefault` & `FromEnv` take functional options:
 
@@ -122,10 +122,10 @@ Every way of building a config goes through the same steps:
 3. It is decoded into the Go type with `encoding/json/v2`. As env values are always strings, every `bool` field accepts
    `"true"`/`"false"` & every number field a string of digits (the schemas only allow those strings where it matters).
 4. `hydrate(baseDir, view)` runs, for checks the schema can't express. `baseDir` is the config file's dir, if there is
-   one, for resolving relative paths. For the bot config this fills in defaults (`git_backend`, `concurrency`), reads
-   every `key_path` into `Key` and checks each SSH key is an OpenSSH private key without a passphrase. For both, every
-   network rule & `${secret:...}` reference is checked. In the literal view a value that uses `${env:...}` is skipped,
-   as it is only known once resolved.
+   one, for resolving relative paths. For the bot config this fills in defaults (`concurrency`), reads every `key_path`
+   into `Key` and checks each SSH key is an OpenSSH private key without a passphrase. For both, every network rule &
+   `${secret:...}` reference is checked. In the literal view a value that uses `${env:...}` is skipped, as it is only
+   known once resolved.
 5. For the resolved view only, `applyDefaults()` fills values in from config wide defaults: the repo config's top-level
    `with` and the bot config's top-level `auth`.
 
@@ -133,7 +133,6 @@ Every way of building a config goes through the same steps:
 
 ```yaml
 $schema: https://raw.githubusercontent.com/brad-jones/doup-go/refs/heads/master/projects/doup_config/src/schemas/bot.schema.json
-git_backend: git_cli # or grit; optional, defaults to git_cli
 concurrency: # optional, as is every limit in it
   repos: 4 # repos updated at once
   plugin_calls: 8 # plugin calls (version lookups, release notes, pull request changes) in flight at once, per repo
@@ -333,7 +332,7 @@ Any value can be set or overridden with an env var named `<ENV_PREFIX>_<PATH>`. 
 config, upper-cased, with `__` between its segments and array indexes as numbers, the same as .NET's configuration:
 
 ```sh
-DOUP_BOT_GIT_BACKEND=grit                                    # git_backend
+DOUP_BOT_CONCURRENCY__REPOS=8                                # concurrency.repos
 DOUP_BOT_AUTH__HTTPS__PASS=ghp_...                           # auth.https.pass, shared by every https repo
 DOUP_BOT_REPOS__0__ORIGIN=https://github.com/owner/repo.git  # repos[0].origin
 DOUP_BOT_REPOS__0__AUTH__PASS=ghp_...                        # repos[0].auth.pass
@@ -396,8 +395,8 @@ with:
   `EnvVarNotAllowedError`. The bot config, & a repo config in local mode, may reference any var.
 - Because the literal view must still match the schema, references only work where the schema allows them: any free form
   string (every `with` value, `user`, `pass`, `key_path`, the path of an `origin`) & an SSH `key`. A plugin's `use` &
-  `registry` (pinned by `doup lock`), `git_backend`, `concurrency` & the scheme of an `origin` (which picks the kind of
-  auth) must be written literally; use their `DOUP_*` env vars to set them from the env instead.
+  `registry` (pinned by `doup lock`), `concurrency` & the scheme of an `origin` (which picks the kind of auth) must be
+  written literally; use their `DOUP_*` env vars to set them from the env instead.
 
 ## Errors
 
@@ -454,7 +453,7 @@ For anyone porting code that used the Rust `doup-config` crate, the API maps acr
 | `View::Literal` / `View::Resolved`                                | `ViewLiteral` / `ViewResolved`                                                                    |
 | `ConfigError` enum, its cause via `source()`                      | Typed errors & `errors.As`, the cause is part of the message & available via `Unwrap`             |
 | `Option<T>` fields                                                | Pointers (`*DoupBotAuth`, `*PluginNetwork`) or zero values with an `IsZero()` method              |
-| `GitBackendKind` enum                                             | `GitBackend` string type, `GitBackendGitCLI` / `GitBackendGrit`                                   |
+| `GitBackendKind` enum & `git_backend`                             | Removed: [doup_git](../doup_git/) only shells out to `git`, so a config with `git_backend` fails  |
 | `Concurrency` of `NonZeroUsize`                                   | `Concurrency` of `int`, defaults filled in on load, `DefaultConcurrency()`                        |
 | `RepoEnv::AllowAny` / `RepoEnv::Allow(BTreeSet)`                  | `RepoEnv{AllowAny bool, Names []string}` (sorted)                                                 |
 | `DoupBotRepoAuth::Https` / `::Ssh`                                | `DoupBotRepoAuth{HTTPS *HTTPSAuth, SSH *SSHAuth}`, exactly one set                                |

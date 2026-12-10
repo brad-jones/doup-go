@@ -129,18 +129,6 @@ repos:
 	roundTrips(t, config)
 }
 
-func TestBotGitBackendDefaultsToGitCLIAndRoundTrips(t *testing.T) {
-	config := botFromJSON(t, botWithRepo(t, map[string]any{"origin": "https://github.com/a/b.git"}))
-	assert.Equal(t, GitBackendGitCLI, config.GitBackend)
-	data, err := config.ToJSON()
-	require.NoError(t, err)
-	assert.NotContains(t, string(data), "git_backend")
-
-	config = botFromJSON(t, []byte(`{"git_backend": "grit", "repos": [{"origin": "https://github.com/a/b.git"}]}`))
-	assert.Equal(t, GitBackendGrit, config.GitBackend)
-	roundTrips(t, config)
-}
-
 func TestBotConcurrencyDefaultsAndRoundTrips(t *testing.T) {
 	config := botFromJSON(t, botWithRepo(t, map[string]any{"origin": "https://github.com/a/b.git"}))
 	assert.Equal(t, DefaultConcurrency(), config.Concurrency)
@@ -178,7 +166,7 @@ func TestBotSchemaRejections(t *testing.T) {
 		assert.False(t, validBot(jsonValue(t, `{"concurrency": {"repos": `+value+`}, "repos": [`+repo+`]}`)), value)
 	}
 	assert.False(t, validBot(jsonValue(t, `{"concurrency": {"threads": 2}, "repos": [`+repo+`]}`)))
-	assert.False(t, validBot(jsonValue(t, `{"git_backend": "libgit2", "repos": [`+repo+`]}`)))
+	assert.False(t, validBot(jsonValue(t, `{"git_backend": "git_cli", "repos": [`+repo+`]}`)), "removed, git is used")
 	assert.False(t, validBot(jsonValue(t, `{}`)), "a repo is required")
 	assert.False(t, validBot(jsonValue(t, `{"repos": []}`)), "a repo is required")
 	assert.True(t, validBot(jsonValue(t, `{"$schema": "./s.json", "repos": [`+repo+`]}`)))

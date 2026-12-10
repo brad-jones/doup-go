@@ -36,7 +36,7 @@ type fileKind struct {
 	// names are the file names LocateFile searches for, earlier names win within a dir.
 	names []string
 
-	// envPrefix: env vars named `<envPrefix>_<PATH>` override the file, eg: `DOUP_BOT_GIT_BACKEND=grit`.
+	// envPrefix: env vars named `<envPrefix>_<PATH>` override the file, eg: `DOUP_BOT_CONCURRENCY__REPOS=8`.
 	envPrefix string
 
 	// stopAtGitRoot: LocateFile searches no higher than the first dir containing `.git` (a repo's root), so it never

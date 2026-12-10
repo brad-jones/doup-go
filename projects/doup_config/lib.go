@@ -8,9 +8,6 @@ const (
 	ViewLiteral  = src.ViewLiteral
 	ViewResolved = src.ViewResolved
 
-	GitBackendGitCLI = src.GitBackendGitCLI
-	GitBackendGrit   = src.GitBackendGrit
-
 	NetworkNone    = src.NetworkNone
 	NetworkDirect  = src.NetworkDirect
 	NetworkProxied = src.NetworkProxied
@@ -31,7 +28,6 @@ type (
 	Option                      = src.Option
 
 	DoupBotConfigFile = src.DoupBotConfigFile
-	GitBackend        = src.GitBackend
 	Concurrency       = src.Concurrency
 	RepoEnv           = src.RepoEnv
 	DoupBotRepo       = src.DoupBotRepo

@@ -73,12 +73,12 @@ func TestLoadEnvOverridesFileValuesButIsNotSaved(t *testing.T) {
 	loaded, err := loadBot(t, dir,
 		"DOUP_BOT_REPOS__0__ORIGIN", "https://github.com/c/d.git",
 		"DOUP_BOT_REPOS__1__ORIGIN", "https://github.com/e/f.git",
-		"DOUP_BOT_GIT_BACKEND", "grit",
+		"DOUP_BOT_CONCURRENCY__GIT_OPERATIONS", "7",
 	)
 	require.NoError(t, err)
 	assert.Equal(t, "https://github.com/c/d.git", loaded.Merged.Repos[0].Origin)
 	assert.Len(t, loaded.Merged.Repos, 2)
-	assert.Equal(t, doupconfig.GitBackendGrit, loaded.Merged.GitBackend)
+	assert.Equal(t, 7, loaded.Merged.Concurrency.GitOperations)
 	assert.Len(t, loaded.File.Repos, 1)
 
 	assert.ErrorIs(t, loaded.Merged.Save(), doupconfig.ErrNoSource)
@@ -86,7 +86,7 @@ func TestLoadEnvOverridesFileValuesButIsNotSaved(t *testing.T) {
 	saved := read(t, file)
 	assert.Contains(t, saved, "https://github.com/a/b.git")
 	assert.NotContains(t, saved, "c/d.git")
-	assert.NotContains(t, saved, "grit")
+	assert.NotContains(t, saved, "git_operations")
 }
 
 func TestLoadEnvCanSupplyPartialOverrides(t *testing.T) {
@@ -200,11 +200,11 @@ func TestLoadBotOrDefaultNeedsNoFileOrRepos(t *testing.T) {
 	loadOrDefault := func(kvs ...string) (*doupconfig.Loaded[bot], error) {
 		return doupconfig.LoadBotOrDefault(doupconfig.WithStartDir(dir), doupconfig.WithEnviron(env(kvs...)))
 	}
-	loaded, err := loadOrDefault("DOUP_BOT_GIT_BACKEND", "grit")
+	loaded, err := loadOrDefault("DOUP_BOT_CONCURRENCY__GIT_OPERATIONS", "7")
 	require.NoError(t, err)
 	assert.Nil(t, loaded.File)
 	assert.Empty(t, loaded.Merged.Repos)
-	assert.Equal(t, doupconfig.GitBackendGrit, loaded.Merged.GitBackend)
+	assert.Equal(t, 7, loaded.Merged.Concurrency.GitOperations)
 
 	_, err = loadOrDefault("DOUP_BOT_NOPE", "x")
 	var schemaErr *doupconfig.SchemaError

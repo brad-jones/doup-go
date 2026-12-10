@@ -10,7 +10,7 @@ import (
 // Env vars become a nested value the same way .NET's configuration reads them: the prefix and a single `_`, then a
 // path whose segments are separated by `__`. eg: with the prefix `APP`:
 //
-//	APP_GIT_BACKEND=x       -> {"git_backend": "x"}
+//	APP_REPO_ENV=x          -> {"repo_env": "x"}
 //	APP_FOO__BAR=baz        -> {"foo": {"bar": "baz"}}
 //	APP_LIST__0=a           -> {"list": ["a"]}
 //	APP_LIST__1__KEY_PATH=x -> {"list": [null, {"key_path": "x"}]}
