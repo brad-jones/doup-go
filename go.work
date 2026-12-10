@@ -2,5 +2,6 @@ go 1.27.5
 
 use (
 	./projects/doup_config
+	./projects/doup_config/tests
 	./projects/doup_proxy
 )
