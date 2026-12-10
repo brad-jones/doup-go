@@ -79,6 +79,7 @@ tasks:
       # COMMIT_RANGE (eg: base..head) should be set in CI to only check a PR's commits.
       - convco check {{.COMMIT_RANGE}}
       - dprint check
+      - go work edit -json | jaq -r '.Use[].DiskPath' | xargs -I{} golangci-lint run {}/...
 
   build:wit:
     desc: Builds the doup plugin WIT package into a wasm file.

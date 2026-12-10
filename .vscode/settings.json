@@ -22,6 +22,18 @@
   "[typescript]": {
     "editor.defaultFormatter": "dprint.dprint"
   },
+  "[go]": {
+    "editor.defaultFormatter": "dprint.dprint"
+  },
+  "[go.mod]": {
+    "editor.defaultFormatter": "dprint.dprint"
+  },
+  "[go.sum]": {
+    "editor.defaultFormatter": "dprint.dprint"
+  },
+  "[go.work]": {
+    "editor.defaultFormatter": "dprint.dprint"
+  },
   "editor.codeActionsOnSave": {
     "source.organizeImports": "explicit"
   },
@@ -36,5 +48,10 @@
     "env": {
       "DIRENV_LOG_FORMAT": ""
     }
-  }
+  },
+  "go.lintTool": "golangci-lint",
+  "go.lintFlags": [
+    "--path-mode=abs",
+    "--fast-only"
+  ]
 }

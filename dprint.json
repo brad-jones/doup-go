@@ -13,6 +13,10 @@
     "deno": true,
     "lineWidth": 120,
   },
+  "gofumpt": {
+    "langVersion": "go1.27",
+    "modulePath": "github.com/brad-jones/doup-go"
+  },
   "excludes": [
     "**/.git",
     "**/.pixi",
@@ -31,5 +35,6 @@
     "npm:@dprint/toml@0.10.0",
     "npm:@dprint/typescript@0.101.0",
     "npm:dprint-plugin-yaml@0.6.0",
+    "npm:@jakebailey/dprint-plugin-gofumpt@0.0.20",
   ]
 }
