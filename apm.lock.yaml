@@ -143,6 +143,15 @@ dependencies:
 deployments:
 - kind: project-relative
   target: claude
+  value: .claude/rules/go-modules.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:73b8decc65691aaa2bf84cba973d977d851a4975421cb2851a0d7403aaec877c
+- kind: project-relative
+  target: claude
   value: .claude/skills/git-commit
   runtime: null
   scope: project
@@ -647,6 +656,15 @@ deployments:
   content_hash: sha256:6aa4074dac0f5050e00d185fa230f85ec4f7ddc39ac4de80e3f90b0412685336
 - kind: project-relative
   target: copilot
+  value: .github/instructions/go-modules.instructions.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:39ce69e40821776066b0c77133b03e081bbf4b523c51d340b3b6c3dc5a3e4bd2
+- kind: project-relative
+  target: copilot
   value: .github/instructions/pixi.instructions.md
   runtime: null
   scope: project
@@ -664,12 +682,16 @@ deployments:
   active_owner: .
   content_hash: sha256:65fc9bf3ead2cb5bdc8d70ec51c78b827eaff0f8d1fc9f8623c0132260127f6b
 local_deployed_files:
+- .claude/rules/go-modules.md
 - .github/instructions/apm.instructions.md
 - .github/instructions/git.instructions.md
+- .github/instructions/go-modules.instructions.md
 - .github/instructions/pixi.instructions.md
 - .github/instructions/task.instructions.md
 local_deployed_file_hashes:
+  .claude/rules/go-modules.md: sha256:73b8decc65691aaa2bf84cba973d977d851a4975421cb2851a0d7403aaec877c
   .github/instructions/apm.instructions.md: sha256:248cba2eb533768e960dbc31c78f660581f4b5457075aaaa3bcb6786b258fc65
   .github/instructions/git.instructions.md: sha256:6aa4074dac0f5050e00d185fa230f85ec4f7ddc39ac4de80e3f90b0412685336
+  .github/instructions/go-modules.instructions.md: sha256:39ce69e40821776066b0c77133b03e081bbf4b523c51d340b3b6c3dc5a3e4bd2
   .github/instructions/pixi.instructions.md: sha256:b2cb7edf9fd7ea252ee0aeea460351fb86fe322105e8961df631d7f080ed1c00
   .github/instructions/task.instructions.md: sha256:65fc9bf3ead2cb5bdc8d70ec51c78b827eaff0f8d1fc9f8623c0132260127f6b
