@@ -12,8 +12,8 @@ model & WASI 0.2 & 0.3) rather than wasmtime, see
 - `PluginNetwork` puts a plugin behind [doup_proxy](../doup_proxy/README.md): in process for its own requests & as a
   sidecar for its containers, which [doup_container](../doup_container/README.md) runs.
 
-Plugins may target WASI 0.3 (async, eg: Rust's `wasm32-wasip3`) or WASI 0.2 (sync, eg: TinyGo), see
-[WASI 0.3 & 0.2 guests](#wasi-03--02-guests).
+Plugins may target WASI 0.3 (async, eg: Rust's `wasm32-wasip3` or Go with componentize-go) or WASI 0.2 (sync, eg:
+TinyGo), see [WASI 0.3 & 0.2 guests](#wasi-03--02-guests).
 
 ## Usage
 
@@ -91,7 +91,9 @@ A guest only gets what the host grants. wazy fixes an instance's WASI when it's 
 checks a gate (`src/gate.go`) that's only opened once its `configure` has returned:
 
 - **Files:** nothing by default. Calls mount only the dirs they need, refused (`EACCES`) until the gate is open &
-  read-only ones refusing any write (`EROFS`).
+  read-only ones refusing any write (`EROFS`). Until then a stat of a mount itself is a bare directory (nothing of the
+  real one): WASI 0.2's preview1 adapter, which Go's runtime runs on (see below), checks every preopen as it starts &
+  traps when it can't.
 - **HTTP:** every `wasi:http` request goes through the host's `http.Client` (never `http.DefaultClient`): refused, sent
   directly, or through the plugin's in process `doupproxy.Session`. Redirects are the guest's to follow, as a
   `wasi:http` request is exactly one request. A request the guest starts within `configure` & doesn't await (wazy may
@@ -110,6 +112,11 @@ generated twin [sync/plugin.wit](../doup_wit/sync/plugin.wit) (WASI 0.2, everyth
 gives each its WASI (`wasip3` or `wasip2`, gated alike) & its `host-api`: a 0.3 guest awaits `run` while the container
 runs on a goroutine of the host's, a 0.2 guest blocks in it. Both are driven by the same (0.3) bindings of the world's
 exports, so plugins expose one set of types whatever the flavour.
+
+A 0.3 guest may import WASI 0.2 as well, & then gets both (gated alike, but HTTP only through 0.3). Go guests built with
+[componentize-go](https://github.com/bytecodealliance/componentize-go) do: their exports are async, but Go's runtime
+does its own I/O (stdio, files, clocks, randomness) through the WASI 0.1 (preview1) adapter, which imports WASI 0.2, see
+[componentize_go_example](../doup_plugins/ecosystems/componentize_go_example/README.md).
 
 ### Networking
 

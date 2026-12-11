@@ -2,6 +2,7 @@ package src
 
 import (
 	"bytes"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -36,7 +37,9 @@ func TestMountsAreClosedUntilGranted(t *testing.T) {
 
 	_, errno := mount.OpenFile("file", sys.O_RDONLY, 0)
 	assert.Equal(t, sys.EACCES, errno)
-	_, errno = mount.Stat(".")
+	_, errno = mount.OpenFile(".", sys.O_RDONLY|sys.O_DIRECTORY, 0)
+	assert.Equal(t, sys.EACCES, errno)
+	_, errno = mount.Stat("file")
 	assert.Equal(t, sys.EACCES, errno)
 	assert.Equal(t, sys.EACCES, mount.Mkdir("new", 0o755))
 
@@ -45,6 +48,27 @@ func TestMountsAreClosedUntilGranted(t *testing.T) {
 	require.Zero(t, errno)
 	require.Zero(t, file.Close())
 	assert.Zero(t, mount.Mkdir("new", 0o755))
+}
+
+func TestTheMountItselfIsABareDirUntilGranted(t *testing.T) {
+	dir := t.TempDir()
+	gate := &gate{}
+	mount := &mountFS{fs: sysfs.DirFS(dir), gate: gate}
+
+	for _, path := range []string{".", ""} {
+		st, errno := mount.Stat(path)
+		require.Zero(t, errno, path)
+		assert.Equal(t, sys.Stat_t{Mode: fs.ModeDir | 0o555}, st, path)
+		st, errno = mount.Lstat(path)
+		require.Zero(t, errno, path)
+		assert.Equal(t, sys.Stat_t{Mode: fs.ModeDir | 0o555}, st, path)
+	}
+
+	gate.grant()
+	st, errno := mount.Stat(".")
+	require.Zero(t, errno)
+	assert.True(t, st.Mode.IsDir())
+	assert.NotZero(t, st.Mtim, "the real dir's stat once granted")
 }
 
 func TestReadOnlyMountsRefuseWrites(t *testing.T) {

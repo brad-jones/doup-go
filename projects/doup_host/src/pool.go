@@ -151,6 +151,14 @@ func (p *pool[I]) create(ctx context.Context, pol policy) (*session[I], error) {
 			config.Stdout, config.Stderr = stdout, stderr
 		}
 		options = append(options, wasip3.With(config)...)
+		if p.module.wasiP2 {
+			// Only for the guest's own runtime (see module.wasiP2): its HTTP is WASI 0.3's.
+			p2 := wasip2.WASIConfig{FS: fs}
+			if stdout != nil {
+				p2.Stdout, p2.Stderr = stdout, stderr
+			}
+			options = append(options, wasip2.WithWASI(p2)...)
+		}
 	}
 
 	inst, err := p.instantiate(ctx, p.host.runtime, p.module.wasm, api, options...)

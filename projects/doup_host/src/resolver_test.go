@@ -60,6 +60,6 @@ func TestInvalidReferencesAreRejected(t *testing.T) {
 }
 
 func TestOnlyComponentsArePlugins(t *testing.T) {
-	_, err := detectFlavour([]byte("\x00asm\x01\x00\x00\x00"), ecosystemWorld)
+	_, _, err := detectFlavour([]byte("\x00asm\x01\x00\x00\x00"), ecosystemWorld)
 	require.ErrorContains(t, err, "not a WebAssembly component")
 }

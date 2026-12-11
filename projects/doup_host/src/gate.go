@@ -43,6 +43,8 @@ func (w *gatedWriter) Write(p []byte) (int, error) {
 
 // mountFS is a dir mounted into a guest: refused (EACCES) until the gate is open & read-only when asked, refusing
 // any open that would write as open(2) on a read-only file system does.
+//
+// The one exception is a stat of the mount itself, which before the gate opens is a bare directory (see rootStat).
 type mountFS struct {
 	fs       sys.FS
 	gate     *gate
@@ -92,7 +94,21 @@ func (m *mountFS) OpenFile(path string, flag sys.Oflag, perm fs.FileMode) (sys.F
 	return file, 0
 }
 
+// rootStat is what a stat of the mount itself gets before the gate opens: only that it's a directory, nothing about
+// the real one. WASI 0.2's preview1 adapter (which componentize-go's Go components run on) checks the type of every
+// preopen the first time the guest touches a file descriptor, & Go's runtime does so as it starts, ie: when the
+// instance is made, before `configure`. The adapter traps when that check fails.
+func (m *mountFS) rootStat(path string) (sys.Stat_t, bool) {
+	if m.gate.open() || (path != "." && path != "") {
+		return sys.Stat_t{}, false
+	}
+	return sys.Stat_t{Mode: fs.ModeDir | 0o555}, true
+}
+
 func (m *mountFS) Lstat(path string) (sys.Stat_t, sys.Errno) {
+	if st, ok := m.rootStat(path); ok {
+		return st, 0
+	}
 	if errno := m.check(false); errno != 0 {
 		return sys.Stat_t{}, errno
 	}
@@ -100,6 +116,9 @@ func (m *mountFS) Lstat(path string) (sys.Stat_t, sys.Errno) {
 }
 
 func (m *mountFS) Stat(path string) (sys.Stat_t, sys.Errno) {
+	if st, ok := m.rootStat(path); ok {
+		return st, 0
+	}
 	if errno := m.check(false); errno != 0 {
 		return sys.Stat_t{}, errno
 	}
