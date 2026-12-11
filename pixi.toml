@@ -17,6 +17,7 @@ apm = ">=0.40.1,<0.41"
 convco = ">=0.7.2,<0.8"
 golangci-lint = ">=2.16.0,<3"
 jaq = ">=3.2.0,<4"
+tinygo = ">=0.45.0,<0.46"
 wkg = ">=0.16.3,<0.17"
 
 [target.win-64.dependencies]
@@ -24,6 +25,7 @@ apm = ">=0.40.1,<0.41"
 convco = ">=0.7.2,<0.8"
 golangci-lint = ">=2.16.0,<3"
 jaq = ">=3.2.0,<4"
+tinygo = ">=0.45.0,<0.46"
 wkg = ">=0.16.3,<0.17"
 
 [target.unix.activation.env]
