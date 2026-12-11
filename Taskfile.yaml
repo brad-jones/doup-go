@@ -115,6 +115,8 @@ tasks:
       # COMMIT_RANGE (eg: base..head) should be set in CI to only check a PR's commits.
       - convco check {{.COMMIT_RANGE}}
       - dprint check
+      # The WASI 0.2 twin of the plugin contract is generated, so it mustn't drift from plugin.wit.
+      - bun projects/doup_wit/scripts/gen-sync-wit.ts --check
       # Builds & tests in the workspace can't tell when a module's go.mod is missing something, see `task tidy`.
       - |
         go work edit -json |
@@ -219,8 +221,10 @@ tasks:
       - docker build -f projects/doup_proxy/Dockerfile -t {{.PROXY_IMAGE}}:{{.VERSION}} dist/doup_proxy
 
   build:wit:
-    desc: Builds the doup plugin WIT package into a wasm file.
+    desc: Builds the doup plugin WIT packages (async & its generated sync twin) into wasm files.
     summary: |
+      Regenerates sync/plugin.wit (the WASI 0.2 twin of plugin.wit) first, see projects/doup_wit/README.md.
+
       see: <https://github.com/bytecodealliance/wasm-pkg-tools>
       also: <https://component-model.bytecodealliance.org/composing-and-distributing/distributing.html>
     dir: "{{.TASKFILE_DIR}}/projects/doup_wit"
@@ -228,10 +232,15 @@ tasks:
       WKG_CONFIG_FILE: "{{.TASKFILE_DIR}}/wasm-pkg.toml"
     sources:
       - ./plugin.wit
+      - ./scripts/gen-sync-wit.ts
       - ./wkg.lock
       - ./wkg.toml
     generates:
+      - ./sync/plugin.wit
       - "{{.TASKFILE_DIR}}/projects/doup_wit/bin/doup-plugin.wasm"
+      - "{{.TASKFILE_DIR}}/projects/doup_wit/bin/doup-plugin-sync.wasm"
     cmds:
+      - bun ./scripts/gen-sync-wit.ts
       - mkdir -p {{.TASKFILE_DIR}}/projects/doup_wit/bin
       - wkg build --wit-dir . -o {{.TASKFILE_DIR}}/projects/doup_wit/bin/doup-plugin.wasm
+      - wkg build --wit-dir ./sync -o {{.TASKFILE_DIR}}/projects/doup_wit/bin/doup-plugin-sync.wasm
