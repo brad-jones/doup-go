@@ -156,6 +156,25 @@ tasks:
         jaq -r '.Use[].DiskPath | select(endswith("/tests"))' |
         xargs -I{} sh -c 'echo "Integration testing $1"; gotestsum -f testname -- -count=1 -race "$1/..."; rc=$?; echo; exit $rc' _ {}
 
+  bench:
+    desc: Runs every benchmark.
+    summary: |
+      Some measure against real services over the network, so expect a fair bit of variance between runs.
+    cmds:
+      - task: bench:proxy
+
+  bench:proxy:
+    desc: Benchmarks the in process proxy (as WASM plugins use it), with & without the response cache.
+    summary: |
+      Fetches the crates.io index file of every crate in projects/doup_proxy/tests/support/bench_crates.txt, so needs
+      the network. DOUP_BENCH_CONCURRENCY (default 8) sets how many requests are in flight at once.
+      See the Benchmarks section of projects/doup_proxy/README.md.
+    env:
+      DOUP_BENCH: "1"
+    cmds:
+      # No -race, it'd slow everything down, & -v so the results are printed.
+      - go test -count=1 -v -timeout 30m -run '^TestBench' ./projects/doup_proxy/tests
+
   build:proxy:
     desc: Cross-compiles doup_proxy, the sidecar run beside every plugin container, for linux (amd64 & arm64).
     summary: |

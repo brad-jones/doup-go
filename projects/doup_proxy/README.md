@@ -331,7 +331,8 @@ There's no backwards compatibility with the Rust version: the image, its protoco
 | hyper's HTTP/1 & HTTP/2 servers & `rustls`                                   | goproxy, with `AllowHTTP2`. It also accepts plain HTTP (& h2c) inside a `CONNECT` tunnel, treated as an `http` target                             |
 | The `CONNECT` target in the inner service's closure                          | `ctx.UserData`, which goproxy carries to every request in the tunnel                                                                              |
 | `tests/server.rs`, a docker test in the plugin host                          | `tests/` & `src/session_test.go` (all of `server.rs`'s scenarios & more), & a docker test of the image here                                       |
-| `tests/bench.rs`, against crates.io                                          | Not ported                                                                                                                                        |
+| `tests/bench.rs`, against crates.io                                          | `tests/bench_test.go`, the same crates, scenarios & output, see [Benchmarks](#benchmarks)                                                         |
+| `bench_cargo_through_the_sidecar`, in the plugin host                        | Not ported, it needs the plugin host's sidecar orchestration, port it with the host                                                               |
 
 ## Testing
 
@@ -348,3 +349,30 @@ task test:integration  # tests/: sockets, the file system & docker
   dir's owner), with upstreams on the host it reaches as `host.docker.internal`. It needs `DOUP_TEST_PROXY_IMAGE`, which
   `task test:integration` sets after building the image with `task build:proxy:image`. A plain `go test` skips it (or
   fails it when `CI` is set).
+
+### Benchmarks
+
+`tests/bench_test.go` measures the in process proxy (as WASM plugins use it) against the real crates.io sparse index,
+with & without the cache, fetching the index file of every crate in `tests/support/bench_crates.txt`. It's a port of the
+Rust crate's `tests/bench.rs` & matches the Zig port's `tests/bench_test.zig`: the same crates (those of the Rust doup's
+`Cargo.lock`), the same five runs & the same output, so results compare with both. It needs the network, so it's skipped
+unless `DOUP_BENCH=1`:
+
+```sh
+task bench:proxy  # DOUP_BENCH_CONCURRENCY (default 8) sets how many requests are in flight at once
+```
+
+```text
+590 index files, 8 at a time
+no cache, 1st                n=590  wall=  15.84s p50=  60.1ms p90= 682.7ms max=1488.6ms hit=0 revalidated=0 miss=0 bypass=590
+no cache, 2nd (same session) n=590  wall=   6.34s p50=  67.5ms p90= 104.6ms max= 702.8ms hit=0 revalidated=0 miss=0 bypass=590
+cold cache                   n=590  wall=  15.23s p50=  75.1ms p90= 663.4ms max=1370.2ms hit=0 revalidated=0 miss=590 bypass=0
+warm cache                   n=590  wall=   0.72s p50=   0.0ms p90=   0.1ms max= 678.6ms hit=579 revalidated=11 miss=0 bypass=0
+warm cache, new session      n=590  wall=   0.08s p50=   0.0ms p90=   0.3ms max=  67.7ms hit=590 revalidated=0 miss=0 bypass=0
+```
+
+Durations are each request's `LogEntry.DurationMS` (until its response's headers), `wall` the whole run. It runs without
+`-race`, which would slow it down. The index is behind a CDN, so expect a fair bit of variance between runs.
+
+Rust's other benchmark, `cargo update` in a container through a real sidecar compared to no proxy at all, lives in the
+plugin host & needs its sidecar orchestration, so it's left for when the host is ported.
