@@ -1,0 +1,104 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+#
+# The tasks every componentize-go (WASI 0.3) doup plugin shares. The root Taskfile includes this once per plugin, with
+# `dir` set to the plugin's directory, eg:
+#
+#   includes:
+#     plugins:componentize_go_example:
+#       taskfile: projects/doup_plugins/componentize-go.Taskfile.yaml
+#       dir: projects/doup_plugins/ecosystems/componentize_go_example
+#
+# See README.md.
+version: 3
+
+vars:
+  # The world (of the plugin's own WIT package, in wit/world.wit) that the plugin implements.
+  WORLD: '{{.WORLD | default "plugin"}}'
+  # The plugin's Go module path, the bindings are generated as its gen/ package.
+  MODULE:
+    sh: GOWORK=off go list -m
+
+tasks:
+  wit:
+    desc: Fetches the plugin's WIT dependencies (the doup contract) into wit/deps, pinned by wkg.lock.
+    summary: |
+      The doup contract comes from projects/doup_wit (an override in the plugin's wkg.toml), so a plugin always builds
+      against the contract in this repo.
+
+      see: <https://github.com/bytecodealliance/wasm-pkg-tools>
+    env:
+      WKG_CONFIG_FILE: "{{.ROOT_DIR}}/wasm-pkg.toml"
+    sources:
+      - wkg.toml
+      - wkg.lock
+      - wit/*.wit
+      - "{{.ROOT_DIR}}/projects/doup_wit/plugin.wit"
+    generates:
+      - wit/deps/**/*.wit
+    cmds:
+      - wkg fetch ./wit
+
+  bindings:
+    desc: Generates the plugin's Go bindings of its world into gen/, with componentize-go (a go tool of the plugin).
+    summary: |
+      Bindings are generated as a library (--pkg-name) under the plugin's module, rather than as componentize-go's
+      default `wit_component` module. Two things are done by hand:
+
+      - gen/exports/export_wit_world is the package the generated export glue (gen/exports/wit_exports) calls, which
+        componentize-go doesn't generate. It's hand-written (an `Exports` struct main.go fills), so isn't deleted.
+      - gen/exports/wit_exports gets an empty.s, as componentize-go gives every import package, so its body-less
+        //go:wasmimport functions compile natively too (for `go test` & golangci-lint).
+
+      see: <https://github.com/bytecodealliance/componentize-go>
+    deps:
+      - wit
+    env:
+      GOWORK: "off"
+    sources:
+      - wit/**/*.wit
+      - go.mod
+    generates:
+      - gen/imports/**/*
+      - gen/exports/wit_exports/*
+    cmds:
+      - rm -rf gen/imports gen/exports/wit_exports
+      - >-
+        go tool componentize-go -q -d wit -w {{.WORLD}} --ignore-toml-files
+        bindings -o gen --pkg-name {{.MODULE}}/gen --format
+      - >-
+        echo "// This file exists so this package compiles without WebAssembly, allowing the empty function bodies of
+        its //go:wasmimport directives. Added by the bindings task, see componentize-go.Taskfile.yaml."
+        > gen/exports/wit_exports/empty.s
+
+  build:
+    desc: Builds the plugin with componentize-go into bin/plugin.wasm, a WASI 0.3 component.
+    summary: |
+      Async worlds need a patched Go (until https://github.com/golang/go/pull/76775 lands), which componentize-go
+      downloads into the user's cache dir the first time. pixi's Go activation exports GOROOT, which would make
+      componentize-go (& the patched Go) use pixi's Go instead, so it's unset. That's why componentize-go is run
+      directly (its path from `go tool -n`) rather than through `go tool`, which sets GOROOT for the tools it runs, &
+      why it's unset in the command (Task ignores an empty `env`). GOTOOLCHAIN=local stops Go from swapping the
+      patched Go for an unpatched toolchain, & GOWORK=off from reading go.work (which needs a newer Go).
+
+      see: <https://github.com/bytecodealliance/componentize-go>
+    deps:
+      - bindings
+    env:
+      GOWORK: "off"
+      GOTOOLCHAIN: local
+    sources:
+      - wit/**/*.wit
+      - go.mod
+      - go.sum
+      - "**/*.go"
+      - "**/*.s"
+      - exclude: "**/*_test.go"
+      - exclude: tests/**/*
+    generates:
+      - bin/plugin.wasm
+    cmds:
+      - mkdir -p bin
+      - |
+        componentize_go="$(go tool -n componentize-go)"
+        unset GOROOT
+        "$componentize_go" -q -d wit -w {{.WORLD}} --ignore-toml-files build -o bin/plugin.wasm

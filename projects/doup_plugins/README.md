@@ -6,17 +6,24 @@ a world of the [plugin contract](../doup_wit/README.md), run by [doup_host](../d
 ```text
 doup_plugins/
 ├── tinygo.Taskfile.yaml          # the shared tasks of every TinyGo plugin
+├── componentize-go.Taskfile.yaml # the shared tasks of every componentize-go plugin
 ├── ecosystems/<plugin_name>/     # ecosystem plugins (eg: cargo), the `ecosystem` world
 └── platforms/<plugin_name>/      # platform plugins (eg: GitHub), the `platform` world
 ```
 
-| Plugin                                                   | Language | WASI       | Is                                        |
-| -------------------------------------------------------- | -------- | ---------- | ----------------------------------------- |
-| [ecosystems/tinygo_example](./ecosystems/tinygo_example) | TinyGo   | 0.2 (sync) | An example: mocked responses, no real I/O |
+| Plugin                                                                     | Language             | WASI        | Is                                               |
+| -------------------------------------------------------------------------- | -------------------- | ----------- | ------------------------------------------------ |
+| [ecosystems/tinygo_example](./ecosystems/tinygo_example)                   | TinyGo               | 0.2 (sync)  | An example: mocked responses, no real I/O        |
+| [ecosystems/componentize_go_example](./ecosystems/componentize_go_example) | Go (componentize-go) | 0.3 (async) | An example: mocked responses, goroutines, no I/O |
+
+Which to start from? componentize-go builds with the standard Go toolchain (the whole standard library, goroutines
+inside async exports, `os` reads work) & targets the async contract, but for now needs a patched Go that it downloads
+itself. TinyGo is pinned by pixi & makes smaller components, but is WASI 0.2 only (every import blocks) & needs its I/O
+done through the bindings.
 
 ## Building
 
-Everything a plugin needs is pinned in `pixi.toml`, so no docker is needed:
+Everything a plugin needs is pinned in `pixi.toml` (or the plugin's `go.mod`), so no docker is needed:
 
 ```sh
 task build:plugins                      # every plugin, into its bin/plugin.wasm (git ignored)
@@ -121,3 +128,49 @@ wazy's WASI 0.2 host doesn't implement everything TinyGo's standard library uses
    ```
 
 4. `task plugins:<plugin_name>:build`, `task tidy`, then `task lint` & `task test`.
+
+## componentize-go plugins
+
+[componentize-go](https://github.com/bytecodealliance/componentize-go) turns a Go program built by the standard Go
+toolchain (`GOOS=wasip1`) into a component. [ecosystems/componentize_go_example](./ecosystems/componentize_go_example)
+is the reference, its README details the gotchas below.
+
+### Toolchain
+
+| Tool                                                                   | From                              | For                                                                                               |
+| ---------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------- |
+| [componentize-go](https://github.com/bytecodealliance/componentize-go) | a `tool` of the plugin's `go.mod` | Generating the bindings & building the component. Downloads its release.                          |
+| A patched Go 1.27.1 ([dicej/go](https://github.com/dicej/go/releases)) | downloaded by componentize-go     | Async (WASI 0.3) exports, until [golang/go#76775](https://github.com/golang/go/pull/76775) lands. |
+| [wkg](https://github.com/bytecodealliance/wasm-pkg-tools)              | pixi (brads-forge)                | Fetching the plugin's WIT dependencies into `wit/deps`, pinned by `wkg.lock`.                     |
+
+Both downloads land in the user's cache dir (eg: `~/.cache/componentize-go`) the first time a plugin builds. Neither has
+a win-arm64 release, & the patched Go no darwin-amd64 one.
+
+### Layout
+
+As a TinyGo plugin's, except:
+
+- `go.mod` says `go 1.27.1` (the patched Go's version) & has `tool github.com/bytecodealliance/componentize-go`.
+- `wit/world.wit` includes the async contract (`doup-go:plugin/<world>@0.1.0`, `wkg.toml` overriding it to come from
+  `../../../doup_wit`) & no WASI: Go's runtime brings its own (WASI 0.2, through the preview1 adapter).
+- `gen/imports/` & `gen/exports/wit_exports/` are generated, but `gen/exports/export_wit_world/` is **hand-written**:
+  the `Exports` slots the generated export glue calls & `main.go` fills.
+
+### The tasks
+
+The root Taskfile includes [componentize-go.Taskfile.yaml](./componentize-go.Taskfile.yaml) once per plugin, as for
+TinyGo. `wit` fetches the contract, `bindings` runs `componentize-go bindings` as a library of the plugin's module (&
+adds the `empty.s` the export glue needs to compile natively), `build` runs `componentize-go build` into
+`bin/plugin.wasm` with `GOROOT` unset (pixi exports one), `GOWORK=off` & `GOTOOLCHAIN=local`.
+
+### Testing
+
+As for TinyGo: `src/` is unit tested natively (the generated bindings compile, imports aside) & `tests/` smoke tests the
+built component in doup_host.
+
+### Adding a componentize-go plugin
+
+As for TinyGo, copying [ecosystems/componentize_go_example](./ecosystems/componentize_go_example) & including
+`componentize-go.Taskfile.yaml` rather than `tinygo.Taskfile.yaml`. Platform plugins include
+`doup-go:plugin/platform@0.1.0` & so need `gen/exports/export_wit_world` rewritten for the platform world's exports (the
+signatures are in the generated `gen/exports/wit_exports`).

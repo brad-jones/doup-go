@@ -12,6 +12,9 @@ includes:
   plugins:tinygo_example:
     taskfile: projects/doup_plugins/tinygo.Taskfile.yaml
     dir: projects/doup_plugins/ecosystems/tinygo_example
+  plugins:componentize_go_example:
+    taskfile: projects/doup_plugins/componentize-go.Taskfile.yaml
+    dir: projects/doup_plugins/ecosystems/componentize_go_example
 
 vars:
   # TODO: decide how doup is versioned once there's a CI pipeline to build & publish it.
@@ -288,6 +291,7 @@ tasks:
     desc: Builds every official plugin into its bin/plugin.wasm, see projects/doup_plugins/README.md.
     cmds:
       - task: plugins:tinygo_example:build
+      - task: plugins:componentize_go_example:build
 
   build:host:fixtures:
     desc: Builds the probe plugins doup_host's integration tests run (TinyGo for WASI 0.2, Rust for 0.3) in docker.
