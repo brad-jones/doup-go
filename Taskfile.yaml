@@ -7,6 +7,11 @@ set: [pipefail]
 shopt: [globstar]
 run: when_changed
 
+vars:
+  # TODO: decide how doup is versioned once there's a CI pipeline to build & publish it.
+  VERSION: 0.1.0
+  PROXY_IMAGE: ghcr.io/brad-jones/doup-go/proxy
+
 tasks:
   init:
     desc: Setup dev env (anything that pixi can't install and setup for us).
@@ -117,12 +122,62 @@ tasks:
 
   test:integration:
     desc: Run integration tests for the project (only the modules in a tests/ dir).
+    summary: |
+      Builds the doup_proxy image first, so its end to end test runs the real sidecar (it's skipped when
+      DOUP_TEST_PROXY_IMAGE isn't set, eg: under a plain `go test`).
     silent: true
+    deps:
+      - build:proxy:image
+    env:
+      DOUP_TEST_PROXY_IMAGE: "{{.PROXY_IMAGE}}:{{.VERSION}}"
     cmds:
       - |
         go work edit -json |
         jaq -r '.Use[].DiskPath | select(endswith("/tests"))' |
         xargs -I{} sh -c 'echo "Integration testing $1"; gotestsum -f testname -- -count=1 -race "$1/..."; rc=$?; echo; exit $rc' _ {}
+
+  build:proxy:
+    desc: Cross-compiles doup_proxy, the sidecar run beside every plugin container, for linux (amd64 & arm64).
+    summary: |
+      Puts a static (CGO_ENABLED=0) binary in dist/doup_proxy/<arch>/doup_proxy for each, which
+      `task build:proxy:image` packages. See projects/doup_proxy/README.md.
+    env:
+      CGO_ENABLED: "0"
+      GOOS: linux
+    sources:
+      - Taskfile.yaml
+      - go.work
+      - projects/doup_proxy/go.mod
+      - projects/doup_proxy/go.sum
+      - projects/doup_proxy/**/*.go
+      - exclude: projects/doup_proxy/**/*_test.go
+    generates:
+      - dist/doup_proxy/amd64/doup_proxy
+      - dist/doup_proxy/arm64/doup_proxy
+    cmds:
+      - for: [amd64, arm64]
+        cmd: >-
+          GOARCH={{.ITEM}} go build -trimpath
+          -ldflags "-s -w -X github.com/brad-jones/doup-go/projects/doup_proxy/src.Version={{.VERSION}}"
+          -o dist/doup_proxy/{{.ITEM}}/doup_proxy ./projects/doup_proxy/cmd
+
+  build:proxy:image:
+    desc: Builds the doup_proxy image locally, tagged as the image this version of doup runs.
+    summary: |
+      Packages the binaries of `task build:proxy` (Go cross-compiles them, so there's no build inside docker) for the
+      host's architecture. doup only pulls the proxy's image when it's missing, so with this image present locally a
+      freshly built doup runs it rather than a published one.
+    deps:
+      - build:proxy
+    # The image is the output, so rather than `generates` rebuild whenever it's missing from the local docker.
+    sources:
+      - projects/doup_proxy/Dockerfile
+      - projects/doup_proxy/Dockerfile.dockerignore
+      - dist/doup_proxy/*/doup_proxy
+    status:
+      - docker image inspect {{.PROXY_IMAGE}}:{{.VERSION}} > /dev/null
+    cmds:
+      - docker build -f projects/doup_proxy/Dockerfile -t {{.PROXY_IMAGE}}:{{.VERSION}} dist/doup_proxy
 
   build:wit:
     desc: Builds the doup plugin WIT package into a wasm file.

@@ -11,6 +11,9 @@
 # node / bun
 node_modules/
 
+# build output
+dist/
+
 # compiled wit contract
 projects/doup_wit/bin/
 
