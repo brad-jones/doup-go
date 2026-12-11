@@ -7,6 +7,12 @@ set: [pipefail]
 shopt: [globstar]
 run: when_changed
 
+includes:
+  # Each plugin includes the shared tasks of its toolchain, run in its own dir, see projects/doup_plugins/README.md.
+  plugins:tinygo_example:
+    taskfile: projects/doup_plugins/tinygo.Taskfile.yaml
+    dir: projects/doup_plugins/ecosystems/tinygo_example
+
 vars:
   # TODO: decide how doup is versioned once there's a CI pipeline to build & publish it.
   VERSION: 0.1.0
@@ -146,10 +152,11 @@ tasks:
     desc: Run integration tests for the project (only the modules in a tests/ dir).
     summary: |
       Builds the doup_proxy image first, so its end to end test runs the real sidecar (it's skipped when
-      DOUP_TEST_PROXY_IMAGE isn't set, eg: under a plain `go test`).
+      DOUP_TEST_PROXY_IMAGE isn't set, eg: under a plain `go test`), & the plugins, whose smoke tests load them.
     silent: true
     deps:
       - build:proxy:image
+      - build:plugins
     env:
       DOUP_TEST_PROXY_IMAGE: "{{.PROXY_IMAGE}}:{{.VERSION}}"
     cmds:
@@ -276,6 +283,11 @@ tasks:
       - projects/doup_host/src/bindings/**/*.go
     cmds:
       - go generate ./projects/doup_host/src
+
+  build:plugins:
+    desc: Builds every official plugin into its bin/plugin.wasm, see projects/doup_plugins/README.md.
+    cmds:
+      - task: plugins:tinygo_example:build
 
   build:host:fixtures:
     desc: Builds the probe plugins doup_host's integration tests run (TinyGo for WASI 0.2, Rust for 0.3) in docker.

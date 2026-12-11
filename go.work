@@ -9,6 +9,8 @@ use (
 	./projects/doup_git/tests
 	./projects/doup_host
 	./projects/doup_host/tests
+	./projects/doup_plugins/ecosystems/tinygo_example
+	./projects/doup_plugins/ecosystems/tinygo_example/tests
 	./projects/doup_proxy
 	./projects/doup_proxy/tests
 	./projects/doup_wkg

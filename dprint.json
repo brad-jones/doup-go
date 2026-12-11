@@ -27,7 +27,9 @@
     "apm.lock.yaml",
     "CHANGELOG.md",
     "AGENTS.md",
-    "CLAUDE.md"
+    "CLAUDE.md",
+    "projects/doup_plugins/**/gen/**",
+    "projects/doup_plugins/**/wit/deps/**"
   ],
   "plugins": [
     "npm:@dprint/json@0.26.0",

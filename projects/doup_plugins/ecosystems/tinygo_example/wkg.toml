@@ -1,0 +1,4 @@
+# The plugin's WIT dependencies, fetched into wit/deps by `wkg fetch` (the `wit` task). Registries are configured by
+# the root wasm-pkg.toml. The doup contract always comes from this repo rather than a registry.
+[overrides]
+"doup-go:plugin-sync" = { path = "../../../doup_wit/sync" }

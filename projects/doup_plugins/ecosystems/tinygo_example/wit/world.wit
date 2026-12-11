@@ -1,0 +1,9 @@
+// The world the example plugin implements: doup's WASI 0.2 (sync) ecosystem contract, plus the WASI 0.2.12 imports
+// TinyGo's wasip2 runtime uses (TinyGo 0.45 targets WASI 0.2.12, so this version must match TinyGo's). deps/ is
+// fetched by `wkg fetch`, see ../README.md.
+package doup-plugins:tinygo-example@0.1.0;
+
+world plugin {
+  include doup-go:plugin-sync/ecosystem@0.1.0;
+  include wasi:cli/imports@0.2.12;
+}

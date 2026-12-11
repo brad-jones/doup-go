@@ -1,0 +1,74 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+#
+# The tasks every TinyGo (WASI 0.2) doup plugin shares. The root Taskfile includes this once per plugin, with `dir` set
+# to the plugin's directory, eg:
+#
+#   includes:
+#     plugins:tinygo_example:
+#       taskfile: projects/doup_plugins/tinygo.Taskfile.yaml
+#       dir: projects/doup_plugins/ecosystems/tinygo_example
+#
+# See README.md.
+version: 3
+
+vars:
+  # The world (of the plugin's own WIT package, in wit/world.wit) that the plugin implements.
+  WORLD: '{{.WORLD | default "plugin"}}'
+
+tasks:
+  wit:
+    desc: Fetches the plugin's WIT dependencies (WASI & the doup contract) into wit/deps, pinned by wkg.lock.
+    summary: |
+      WASI comes from its registry, the doup contract from projects/doup_wit/sync (an override in the plugin's
+      wkg.toml), so a plugin always builds against the contract in this repo.
+
+      see: <https://github.com/bytecodealliance/wasm-pkg-tools>
+    env:
+      WKG_CONFIG_FILE: "{{.ROOT_DIR}}/wasm-pkg.toml"
+    sources:
+      - wkg.toml
+      - wkg.lock
+      - wit/*.wit
+      - "{{.ROOT_DIR}}/projects/doup_wit/sync/plugin.wit"
+    generates:
+      - wit/deps/**/*.wit
+    cmds:
+      - wkg fetch ./wit
+
+  bindings:
+    desc: Generates the plugin's Go bindings of its world into gen/, with wit-bindgen-go (a go tool of the plugin).
+    summary: |
+      wit-bindgen-go can't resolve a world that includes another package's `use` (eg: the contract's
+      `use types.{guest-error}`), so wasm-tools resolves the WIT to JSON first, which wit-bindgen-go reads instead.
+
+      see: <https://github.com/bytecodealliance/go-modules>
+    deps:
+      - wit
+    sources:
+      - wit/**/*.wit
+      - go.mod
+    generates:
+      - gen/**/*.go
+    cmds:
+      - mkdir -p bin
+      - wasm-tools component wit ./wit --json -o bin/wit.json
+      - rm -rf gen
+      - go tool wit-bindgen-go generate --world {{.WORLD}} -o gen bin/wit.json
+
+  build:
+    desc: Builds the plugin with TinyGo into bin/plugin.wasm, a WASI 0.2 component.
+    summary: |
+      see: <https://tinygo.org/docs/guides/webassembly/wasi/>
+    deps:
+      - bindings
+    sources:
+      - wit/**/*.wit
+      - go.mod
+      - go.sum
+      - "**/*.go"
+      - exclude: "**/*_test.go"
+      - exclude: tests/**/*
+    generates:
+      - bin/plugin.wasm
+    cmds:
+      - tinygo build -target=wasip2 -no-debug --wit-package ./wit --wit-world {{.WORLD}} -o bin/plugin.wasm .

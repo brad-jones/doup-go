@@ -17,6 +17,9 @@ dist/
 # compiled wit contract
 projects/doup_wit/bin/
 
+# built plugins, see projects/doup_plugins/README.md
+projects/doup_plugins/**/bin/
+
 # APM dependencies
 # NB: Despite the guidance from the APM documentation, we are going to ignore
 # the generated output from APM, instead we have setup hooks to automatically
