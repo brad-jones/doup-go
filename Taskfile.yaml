@@ -94,12 +94,32 @@ tasks:
     cmds:
       - dprint fmt
 
+  tidy:
+    desc: Tidy the go.mod & go.sum of every Go module in the go.work workspace.
+    summary: |
+      Each module must build on its own, not only inside the workspace (which merges every module's requirements &
+      so hides what a module is missing). A module's go.mod must list everything it needs, including the dependencies
+      of the modules it pulls in with a `replace`, eg: doup_config needs everything doup_proxy needs. So whenever a
+      module's dependencies change, every module is tidied, not only the one that changed.
+
+      see: <https://go.dev/ref/mod#go-mod-tidy>
+    cmds:
+      - |
+        go work edit -json |
+        jaq -r '.Use[].DiskPath' |
+        xargs -I{} sh -c 'echo "Tidying $1"; cd "$1" && GOWORK=off go mod tidy; rc=$?; echo; exit $rc' _ {}
+
   lint:
     desc: Lint our code base to ensure we maintain decent quality.
     cmds:
       # COMMIT_RANGE (eg: base..head) should be set in CI to only check a PR's commits.
       - convco check {{.COMMIT_RANGE}}
       - dprint check
+      # Builds & tests in the workspace can't tell when a module's go.mod is missing something, see `task tidy`.
+      - |
+        go work edit -json |
+        jaq -r '.Use[].DiskPath' |
+        xargs -I{} sh -c 'echo "Checking $1 is tidy"; cd "$1" && GOWORK=off go mod tidy -diff; rc=$?; echo; exit $rc' _ {}
       - |
         go work edit -json |
         jaq -r '.Use[].DiskPath' |
