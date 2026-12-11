@@ -15,6 +15,9 @@ includes:
   plugins:componentize_go_example:
     taskfile: projects/doup_plugins/componentize-go.Taskfile.yaml
     dir: projects/doup_plugins/ecosystems/componentize_go_example
+  plugins:moonbit_example:
+    taskfile: projects/doup_plugins/moonbit.Taskfile.yaml
+    dir: projects/doup_plugins/ecosystems/moonbit_example
 
 vars:
   # TODO: decide how doup is versioned once there's a CI pipeline to build & publish it.
@@ -135,6 +138,8 @@ tasks:
         go work edit -json |
         jaq -r '.Use[].DiskPath' |
         xargs -I{} sh -c 'echo "Linting $1"; golangci-lint run "$1/..."; rc=$?; echo; exit $rc' _ {}
+      # MoonBit plugins aren't Go modules, so aren't in go.work, see projects/doup_plugins/README.md.
+      - task: plugins:moonbit_example:check
 
   test:
     desc: Run all tests for the project.
@@ -150,6 +155,8 @@ tasks:
         go work edit -json |
         jaq -r '.Use[].DiskPath | select(endswith("/tests") | not)' |
         xargs -I{} sh -c 'echo "Unit testing $1"; gotestsum -f testname -- -race "$1/..."; rc=$?; echo; exit $rc' _ {}
+      # MoonBit plugins aren't Go modules, so aren't in go.work, see projects/doup_plugins/README.md.
+      - task: plugins:moonbit_example:test
 
   test:integration:
     desc: Run integration tests for the project (only the modules in a tests/ dir).
@@ -292,6 +299,7 @@ tasks:
     cmds:
       - task: plugins:tinygo_example:build
       - task: plugins:componentize_go_example:build
+      - task: plugins:moonbit_example:build
 
   build:host:fixtures:
     desc: Builds the probe plugins doup_host's integration tests run (TinyGo for WASI 0.2, Rust for 0.3) in docker.

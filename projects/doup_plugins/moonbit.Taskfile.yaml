@@ -1,0 +1,104 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+#
+# The tasks every MoonBit (WASI 0.3) doup plugin shares. The root Taskfile includes this once per plugin, with `dir` set
+# to the plugin's directory, eg:
+#
+#   includes:
+#     plugins:moonbit_example:
+#       taskfile: projects/doup_plugins/moonbit.Taskfile.yaml
+#       dir: projects/doup_plugins/ecosystems/moonbit_example
+#
+# See README.md.
+version: 3
+
+vars:
+  # The world (of the plugin's own WIT package, in wit/world.wit) that the plugin implements.
+  WORLD: '{{.WORLD | default "plugin"}}'
+  # The core module moon builds, the package of the world's exports: it's the one that links (a foreign_library).
+  CORE_MODULE: _build/wasm/release/build/gen/exports/exports.wasm
+
+tasks:
+  wit:
+    desc: Fetches the plugin's WIT dependencies (the doup contract) into wit/deps, pinned by wkg.lock.
+    summary: |
+      The doup contract comes from projects/doup_wit (an override in the plugin's wkg.toml), so a plugin always builds
+      against the contract in this repo.
+
+      see: <https://github.com/bytecodealliance/wasm-pkg-tools>
+    env:
+      WKG_CONFIG_FILE: "{{.ROOT_DIR}}/wasm-pkg.toml"
+    sources:
+      - wkg.toml
+      - wkg.lock
+      - wit/*.wit
+      - "{{.ROOT_DIR}}/projects/doup_wit/plugin.wit"
+    generates:
+      - wit/deps/**/*.wit
+    cmds:
+      - wkg fetch ./wit
+
+  bindings:
+    desc: Generates the plugin's MoonBit bindings of its world into gen/, with wit-bindgen.
+    summary: |
+      gen/ is regenerated from scratch, except the hand-written gen/exports/world/<world>/exports.mbt, which implements
+      the exports wit-bindgen declares. The plugin's src package is added to the imports of that package's moon.pkg,
+      the top-level items of the ffi.mbt files are sorted (wit-bindgen's order changes every run) & the lot formatted.
+      See scripts/moonbit-bindings.ts.
+
+      see: <https://github.com/bytecodealliance/wit-bindgen/tree/main/crates/moonbit>
+    deps:
+      - wit
+    sources:
+      - wit/**/*.wit
+      - moon.mod
+      - "{{.ROOT_DIR}}/projects/doup_plugins/scripts/moonbit-bindings.ts"
+    generates:
+      - gen/**/*
+    cmds:
+      - bun {{.ROOT_DIR}}/projects/doup_plugins/scripts/moonbit-bindings.ts --world {{.WORLD}}
+
+  build:
+    desc: Builds the plugin with moon into bin/plugin.wasm, a WASI 0.3 component.
+    summary: |
+      moon builds a core module, which wasm-tools embeds the world into & turns into a component. MoonBit's strings are
+      UTF-16, so that's the component's string encoding. MoonBit's runtime needs no WASI, so there's no adapter.
+
+      see: <https://component-model.bytecodealliance.org/language-support/building-a-simple-component/moonbit.html>
+    deps:
+      - bindings
+    sources:
+      - wit/**/*.wit
+      - moon.mod
+      - "**/moon.pkg"
+      - "**/*.mbt"
+      - exclude: "**/*_test.mbt"
+      - exclude: "**/*_wbtest.mbt"
+      - exclude: _build/**/*
+      - exclude: tests/**/*
+    generates:
+      - bin/plugin.wasm
+    cmds:
+      - moon build --target wasm --release --quiet
+      - mkdir -p bin
+      - >-
+        wasm-tools component embed ./wit --world {{.WORLD}} --encoding utf16 {{.CORE_MODULE}}
+        -o bin/embedded.wasm
+      - wasm-tools component new bin/embedded.wasm -o bin/plugin.wasm
+
+  test:
+    desc: Runs the plugin's MoonBit unit tests (src/), in moon's own wasm runtime.
+    deps:
+      - bindings
+    cmds:
+      - moon test --target wasm
+
+  check:
+    desc: Checks the plugin's MoonBit code compiles (its own warnings are errors) & is formatted.
+    summary: |
+      The plugin's own packages make every warning an error (`warnings = "@a"` in their moon.pkg). The generated ones
+      can't, as their warnings aren't ours to fix, so this isn't `moon check --deny-warn`.
+    deps:
+      - bindings
+    cmds:
+      - moon check --target wasm --no-mbti
+      - moon fmt --check

@@ -12,8 +12,8 @@ model & WASI 0.2 & 0.3) rather than wasmtime, see
 - `PluginNetwork` puts a plugin behind [doup_proxy](../doup_proxy/README.md): in process for its own requests & as a
   sidecar for its containers, which [doup_container](../doup_container/README.md) runs.
 
-Plugins may target WASI 0.3 (async, eg: Rust's `wasm32-wasip3` or Go with componentize-go) or WASI 0.2 (sync, eg:
-TinyGo), see [WASI 0.3 & 0.2 guests](#wasi-03--02-guests).
+Plugins may target WASI 0.3 (async, eg: Rust's `wasm32-wasip3`, Go with componentize-go or MoonBit) or WASI 0.2 (sync,
+eg: TinyGo), see [WASI 0.3 & 0.2 guests](#wasi-03--02-guests).
 
 ## Usage
 

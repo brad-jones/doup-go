@@ -1,0 +1,1 @@
+Types shared by every plugin world.

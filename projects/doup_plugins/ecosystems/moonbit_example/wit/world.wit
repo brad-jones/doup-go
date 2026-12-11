@@ -1,0 +1,8 @@
+// The world the example plugin implements: doup's WASI 0.3 (async) ecosystem contract. MoonBit's runtime needs no WASI
+// of its own, so none is included here; include what the plugin calls itself, eg: `include wasi:http/imports@0.3.0;`.
+// deps/ is fetched by `wkg fetch`, see ../README.md.
+package doup-plugins:moonbit-example@0.1.0;
+
+world plugin {
+  include doup-go:plugin/ecosystem@0.1.0;
+}

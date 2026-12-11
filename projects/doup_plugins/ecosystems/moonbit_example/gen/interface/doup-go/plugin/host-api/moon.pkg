@@ -1,0 +1,7 @@
+import {
+  "brad-jones/doup_moonbit_example/gen/async-core",
+}
+
+warnings = "-44"
+
+supported_targets = "wasm"

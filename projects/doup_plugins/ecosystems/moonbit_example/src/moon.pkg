@@ -1,0 +1,13 @@
+import {
+  "brad-jones/doup_moonbit_example/gen/interface/doup-go/plugin/types",
+  "brad-jones/doup_moonbit_example/gen/world/plugin",
+  "moonbitlang/core/json",
+}
+
+// The generated packages it uses the types of only build for wasm.
+
+supported_targets = "wasm"
+
+// Every warning of the plugin's own code is an error (the generated packages have their own).
+
+warnings = "@a"

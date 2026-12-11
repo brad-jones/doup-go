@@ -1,0 +1,10 @@
+import {
+  "brad-jones/doup_moonbit_example/src",
+  "brad-jones/doup_moonbit_example/gen/async-core",
+  "brad-jones/doup_moonbit_example/gen/interface/doup-go/plugin/types",
+  "brad-jones/doup_moonbit_example/gen/world/plugin",
+}
+
+warnings = "-44"
+
+supported_targets = "wasm"

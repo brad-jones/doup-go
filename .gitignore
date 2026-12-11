@@ -20,6 +20,11 @@ projects/doup_wit/bin/
 # built plugins, see projects/doup_plugins/README.md
 projects/doup_plugins/**/bin/
 
+# MoonBit plugins' build output & the interfaces moon writes, see projects/doup_plugins/README.md
+projects/doup_plugins/**/_build/
+projects/doup_plugins/**/.mooncakes/
+projects/doup_plugins/**/pkg.generated.mbti
+
 # APM dependencies
 # NB: Despite the guidance from the APM documentation, we are going to ignore
 # the generated output from APM, instead we have setup hooks to automatically

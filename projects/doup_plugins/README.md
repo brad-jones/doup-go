@@ -7,6 +7,8 @@ a world of the [plugin contract](../doup_wit/README.md), run by [doup_host](../d
 doup_plugins/
 ├── tinygo.Taskfile.yaml          # the shared tasks of every TinyGo plugin
 ├── componentize-go.Taskfile.yaml # the shared tasks of every componentize-go plugin
+├── moonbit.Taskfile.yaml         # the shared tasks of every MoonBit plugin
+├── scripts/                      # what the shared tasks run that doesn't fit in YAML
 ├── ecosystems/<plugin_name>/     # ecosystem plugins (eg: cargo), the `ecosystem` world
 └── platforms/<plugin_name>/      # platform plugins (eg: GitHub), the `platform` world
 ```
@@ -15,10 +17,13 @@ doup_plugins/
 | -------------------------------------------------------------------------- | -------------------- | ----------- | ------------------------------------------------ |
 | [ecosystems/tinygo_example](./ecosystems/tinygo_example)                   | TinyGo               | 0.2 (sync)  | An example: mocked responses, no real I/O        |
 | [ecosystems/componentize_go_example](./ecosystems/componentize_go_example) | Go (componentize-go) | 0.3 (async) | An example: mocked responses, goroutines, no I/O |
+| [ecosystems/moonbit_example](./ecosystems/moonbit_example)                 | MoonBit              | 0.3 (async) | An example: mocked responses, tasks, no I/O      |
 
 Which to start from? componentize-go builds with the standard Go toolchain (the whole standard library, goroutines
 inside async exports, `os` reads work) & targets the async contract, but for now needs a patched Go that it downloads
 itself. TinyGo is pinned by pixi & makes smaller components, but is WASI 0.2 only (every import blocks) & needs its I/O
+done through the bindings. MoonBit is pinned by pixi, targets the async contract & makes a pure WASI 0.3 component (no
+WASI 0.2 underneath, structured concurrency inside async exports), but its component tooling is young & all its I/O is
 done through the bindings.
 
 ## Building
@@ -32,7 +37,8 @@ task test                               # unit tests natively, then each plugin'
 ```
 
 `task test:integration` builds the plugins first. The tasks are incremental: they only run when their sources have
-changed.
+changed. A plugin's unit tests & smoke test run with everything else's (`task test:unit` & `task test:integration`),
+MoonBit ones' unit tests through their own task, as they aren't Go modules.
 
 ## TinyGo plugins
 
@@ -174,3 +180,76 @@ As for TinyGo, copying [ecosystems/componentize_go_example](./ecosystems/compone
 `componentize-go.Taskfile.yaml` rather than `tinygo.Taskfile.yaml`. Platform plugins include
 `doup-go:plugin/platform@0.1.0` & so need `gen/exports/export_wit_world` rewritten for the platform world's exports (the
 signatures are in the generated `gen/exports/wit_exports`).
+
+## MoonBit plugins
+
+[MoonBit](https://www.moonbitlang.com)'s `wasm` backend makes a core module, which
+[wit-bindgen](https://github.com/bytecodealliance/wit-bindgen/tree/main/crates/moonbit) binds & wasm-tools turns into a
+component. [ecosystems/moonbit_example](./ecosystems/moonbit_example) is the reference, its README details the gotchas
+below.
+
+### Toolchain
+
+| Tool                                                                                   | From               | For                                                                           |
+| -------------------------------------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------- |
+| [MoonBit](https://www.moonbitlang.com) (`moon`, ≥ 1.0.0-rc2)                           | pixi (brads-forge) | Building the core module (`--target wasm`) & unit testing it (`moon test`).   |
+| [wit-bindgen](https://github.com/bytecodealliance/wit-bindgen) (`wit-bindgen moonbit`) | pixi (brads-forge) | Generating the plugin's bindings & async runtime into `gen/`.                 |
+| [wasm-tools](https://github.com/bytecodealliance/wasm-tools)                           | pixi (brads-forge) | Embedding the world (`--encoding utf16`) & making the component.              |
+| [wkg](https://github.com/bytecodealliance/wasm-pkg-tools)                              | pixi (brads-forge) | Fetching the plugin's WIT dependencies into `wit/deps`, pinned by `wkg.lock`. |
+
+Upgrade MoonBit & wit-bindgen together: wit-bindgen generates the MoonBit syntax of its time (0.64 needs MoonBit's
+attribute syntax, `#derive(...)`, so 1.0.0-rc2 or later). brads-forge has no win-arm64 MoonBit, so MoonBit plugins can't
+be built on Windows on ARM.
+
+### Layout
+
+A MoonBit plugin is a MoonBit module, not a Go one, so only its `tests/` module is registered in `go.work` & the root
+Taskfile runs its unit tests & checks itself (`task test:unit` & `task lint` call its `test` & `check`).
+
+```text
+<kind>/<plugin_name>/
+├── moon.mod        # the MoonBit module, eg: name = "brad-jones/doup_<plugin_name>", preferred_target = "wasm"
+├── README.md
+├── wkg.toml        # overrides the contract to come from ../../../doup_wit, rather than a registry
+├── wkg.lock        # pins any WASI WIT, committed
+├── wit/
+│   ├── world.wit   # the plugin's own WIT package & world: the contract's async world, plus any WASI it calls
+│   └── deps/       # fetched by wkg, committed
+├── gen/            # generated by wit-bindgen (& patched, see below), committed, never edited by hand, except:
+│   └── exports/world/plugin/exports.mbt   # hand-written: implements the exports wit-bindgen declares
+├── src/            # the plugin's own package, with its unit tests (*_test.mbt), warnings = "@a"
+├── bin/            # built by the tasks, git ignored: plugin.wasm
+├── _build/         # moon's build dir, git ignored
+└── tests/          # a Go module: smoke tests loading bin/plugin.wasm in doup_host
+```
+
+### The tasks
+
+The root Taskfile includes [moonbit.Taskfile.yaml](./moonbit.Taskfile.yaml) once per plugin, as for TinyGo:
+
+1. **`wit`**: `wkg fetch ./wit`, as componentize-go's.
+2. **`bindings`**: [scripts/moonbit-bindings.ts](./scripts/moonbit-bindings.ts) regenerates `gen/` from scratch with
+   `wit-bindgen moonbit` (as packages of the plugin's module, the export glue in `gen/exports`), keeping the
+   hand-written `exports.mbt`. Then it adds `src` to the imports of the exports' generated `moon.pkg`, sorts the
+   top-level items of the `ffi.mbt` files (wit-bindgen's order changes every run) & runs `moon fmt`.
+3. **`build`**: `moon build --target wasm --release`, then `wasm-tools component embed --encoding utf16` & `wasm-tools
+   component new` into `bin/plugin.wasm`.
+4. **`test`**: `moon test --target wasm`, in moon's own wasm runtime.
+5. **`check`**: `moon check` (the plugin's own warnings are errors) & `moon fmt --check`.
+
+### Testing
+
+As for Go plugins: `src/` is unit tested natively (`moon test`, using the generated WIT types), so keep calls to imports
+& the async runtime at the edges (`exports.mbt`), & `tests/` smoke tests the built component in doup_host.
+
+### Adding a MoonBit plugin
+
+1. Copy [ecosystems/moonbit_example](./ecosystems/moonbit_example) to `<kind>/<plugin_name>`, & rename its module
+   (`moon.mod` & every import path in the `moon.pkg`s), its WIT package (`doup-plugins:<plugin-name>`) & its tests' Go
+   module path. The bindings task regenerates `gen/` around `exports.mbt`. Platform plugins include
+   `doup-go:plugin/platform@0.1.0` & so need `exports.mbt` rewritten for the platform world's exports (the signatures
+   are in the generated `gen/exports/world/plugin/top.mbt`).
+2. Register its tests: `go work use ./projects/doup_plugins/<kind>/<plugin_name>/tests`.
+3. Include the shared tasks for it in the root `Taskfile.yaml` (`taskfile: projects/doup_plugins/moonbit.Taskfile.yaml`)
+   & add its `build` to `build:plugins`, its `test` to `test:unit` & its `check` to `lint`.
+4. `task plugins:<plugin_name>:build`, `task tidy`, then `task lint` & `task test`.
