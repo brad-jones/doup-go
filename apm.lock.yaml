@@ -158,7 +158,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:178bee200fead79a1640f1bc9504a034b41fd200f81e8ea2608e17b9420b1001
+  content_hash: sha256:d90885dfb8e14a67603f05150ba285fd8b946106cb1c89b1f0085583c177c43b
 - kind: project-relative
   target: claude
   value: .claude/rules/go-modules.md
@@ -167,7 +167,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:2e6f7c3cf6c545dd73398ac75770613261e916e9300a91d8a243613b7dacb11d
+  content_hash: sha256:c7ca4e00afbcc6f76d4fab699fe861ed3103949e186f7e4cbf47a735b47c72ca
 - kind: project-relative
   target: claude
   value: .claude/skills/git-commit
@@ -689,7 +689,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:980fe5fcd96818da0c21bb23a8f0b5697761357f52978bf80d8b569aa76b940a
+  content_hash: sha256:3212de2f29ad8aade6baa6b13b1318a56f0c46d0f80f404010628c3ac1f94d3a
 - kind: project-relative
   target: copilot
   value: .github/instructions/go-modules.instructions.md
@@ -698,7 +698,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:e2c6e3b5b6d86d49a4d42abb2304d07b136545b4d5a7236a6b8ce46d7ae5a515
+  content_hash: sha256:b7f0bc9f11d8ec07e187adda49e61b5e9bc9a80260641fdad31c6eba737c22f0
 - kind: project-relative
   target: copilot
   value: .github/instructions/pixi.instructions.md
@@ -765,12 +765,12 @@ local_deployed_files:
 - .github/instructions/task.instructions.md
 local_deployed_file_hashes:
   .claude/rules/cgo.md: sha256:24ea0a514a0c8d07e57f23ba9b4a1daf56f8162db6a4112e8c530dae9ac006ef
-  .claude/rules/go-dependencies.md: sha256:178bee200fead79a1640f1bc9504a034b41fd200f81e8ea2608e17b9420b1001
-  .claude/rules/go-modules.md: sha256:2e6f7c3cf6c545dd73398ac75770613261e916e9300a91d8a243613b7dacb11d
+  .claude/rules/go-dependencies.md: sha256:d90885dfb8e14a67603f05150ba285fd8b946106cb1c89b1f0085583c177c43b
+  .claude/rules/go-modules.md: sha256:c7ca4e00afbcc6f76d4fab699fe861ed3103949e186f7e4cbf47a735b47c72ca
   .github/instructions/apm.instructions.md: sha256:248cba2eb533768e960dbc31c78f660581f4b5457075aaaa3bcb6786b258fc65
   .github/instructions/cgo.instructions.md: sha256:4040633a68903658f2afa9b70b887949cc4343f16ff5f0100bea99885ed8bcd1
   .github/instructions/git.instructions.md: sha256:6aa4074dac0f5050e00d185fa230f85ec4f7ddc39ac4de80e3f90b0412685336
-  .github/instructions/go-dependencies.instructions.md: sha256:980fe5fcd96818da0c21bb23a8f0b5697761357f52978bf80d8b569aa76b940a
-  .github/instructions/go-modules.instructions.md: sha256:e2c6e3b5b6d86d49a4d42abb2304d07b136545b4d5a7236a6b8ce46d7ae5a515
+  .github/instructions/go-dependencies.instructions.md: sha256:3212de2f29ad8aade6baa6b13b1318a56f0c46d0f80f404010628c3ac1f94d3a
+  .github/instructions/go-modules.instructions.md: sha256:b7f0bc9f11d8ec07e187adda49e61b5e9bc9a80260641fdad31c6eba737c22f0
   .github/instructions/pixi.instructions.md: sha256:b2cb7edf9fd7ea252ee0aeea460351fb86fe322105e8961df631d7f080ed1c00
   .github/instructions/task.instructions.md: sha256:65fc9bf3ead2cb5bdc8d70ec51c78b827eaff0f8d1fc9f8623c0132260127f6b

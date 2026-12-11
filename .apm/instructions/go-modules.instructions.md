@@ -75,3 +75,9 @@ go work use ./projects/<project_name>/tests
 
 Then add `src/*.go` (+ unit tests), `lib.go`, and `README.md`, run `task tidy` (see the instructions on keeping every
 module tidy on its own), and verify with `task lint` and `task test`.
+
+#### Exception: plugins
+
+doup's own WASM plugins (`projects/doup_plugins/<kind>/<plugin_name>/`) are programs, not libraries, so they have a
+`main.go` (`package main`, only wiring the plugin's exports to `src`) rather than `lib.go`, plus WIT & generated
+bindings. Everything else above still applies. See `projects/doup_plugins/README.md` before creating or changing one.
