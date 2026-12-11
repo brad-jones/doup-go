@@ -1,0 +1,16 @@
+// The worlds the TinyGo probes are built against: doup's WASI 0.2 (sync) contract, plus the WASI 0.2.0 imports
+// TinyGo's wasip2 runtime uses & wasi:http for the probes' own requests. deps/doup-go-plugin-sync is copied from
+// projects/doup_wit/sync by the build, see ../../README.md.
+package doup-fixtures:probes;
+
+world ecosystem-p2 {
+  include doup-go:plugin-sync/ecosystem@0.1.0;
+  include wasi:cli/imports@0.2.0;
+  import wasi:http/outgoing-handler@0.2.0;
+}
+
+world platform-p2 {
+  include doup-go:plugin-sync/platform@0.1.0;
+  include wasi:cli/imports@0.2.0;
+  import wasi:http/outgoing-handler@0.2.0;
+}

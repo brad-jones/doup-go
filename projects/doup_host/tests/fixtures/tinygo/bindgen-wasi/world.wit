@@ -1,0 +1,7 @@
+// Only for generating the bindings of the WASI 0.2 interfaces the probes call directly, see ../../README.md.
+package doup-fixtures:wasi;
+
+world wasi {
+  import wasi:http/outgoing-handler@0.2.0;
+  import wasi:filesystem/preopens@0.2.0;
+}

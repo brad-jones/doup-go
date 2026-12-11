@@ -1,0 +1,13 @@
+[package]
+name = "platform-p3"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+serde_json.workspace = true
+wasi-fetch.workspace = true
+wit-bindgen.workspace = true

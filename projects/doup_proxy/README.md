@@ -119,9 +119,8 @@ It listens on `listen_address` only (its address on the plugin's network), port 
 otherwise, keeps its cache in `CacheDir` (`/cache`) when `cache` is set, & mints OIDC secrets with `id_token` when it's
 set. It stops once stdin is closed (so it never outlives the host), or on `SIGINT`/`SIGTERM`.
 
-The host (not yet ported, see `doup_plugin_host::network` & `host::container_runner` in the Rust repo) runs the proxy
-for each container like so (steps 1 to 3, 6 & 7 are a [doup_container](../doup_container/README.md#sandboxes)
-`Sandbox`):
+The plugin host ([doup_host](../doup_host/README.md#containers), `src/sidecar.go`) runs the proxy for each call's
+containers like so (steps 1 to 3, 6 & 7 are a [doup_container](../doup_container/README.md#sandboxes) `Sandbox`):
 
 1. Docker Engine 28 or newer is required, for isolated bridge gateways, which keep the host off the plugin's network.
 2. Creates an internal network `doup-<random>` with isolated gateways, labelled `dev.doup.managed=true`.
@@ -333,7 +332,7 @@ There's no backwards compatibility with the Rust version: the image, its protoco
 | The `CONNECT` target in the inner service's closure                          | `ctx.UserData`, which goproxy carries to every request in the tunnel                                                                              |
 | `tests/server.rs`, a docker test in the plugin host                          | `tests/` & `src/session_test.go` (all of `server.rs`'s scenarios & more), & a docker test of the image here                                       |
 | `tests/bench.rs`, against crates.io                                          | `tests/bench_test.go`, the same crates, scenarios & output, see [Benchmarks](#benchmarks)                                                         |
-| `bench_cargo_through_the_sidecar`, in the plugin host                        | Not ported, it needs the plugin host's sidecar orchestration, port it with the host                                                               |
+| `bench_cargo_through_the_sidecar`, in the plugin host                        | Ported with the host, see [doup_host's benchmarks](../doup_host/README.md#benchmarks)                                                             |
 
 ## Testing
 
@@ -375,5 +374,5 @@ warm cache, new session      n=590  wall=   0.08s p50=   0.0ms p90=   0.3ms max=
 Durations are each request's `LogEntry.DurationMS` (until its response's headers), `wall` the whole run. It runs without
 `-race`, which would slow it down. The index is behind a CDN, so expect a fair bit of variance between runs.
 
-Rust's other benchmark, `cargo update` in a container through a real sidecar compared to no proxy at all, lives in the
-plugin host & needs its sidecar orchestration, so it's left for when the host is ported.
+Rust's other benchmark, `cargo update` in a container through a real sidecar compared to no proxy at all, lives with the
+plugin host, see [doup_host's benchmarks](../doup_host/README.md#benchmarks) (`task bench:host`).

@@ -164,6 +164,7 @@ tasks:
       Some measure against real services over the network, so expect a fair bit of variance between runs.
     cmds:
       - task: bench:proxy
+      - task: bench:host
 
   bench:proxy:
     desc: Benchmarks the in process proxy (as WASM plugins use it), with & without the response cache.
@@ -176,6 +177,21 @@ tasks:
     cmds:
       # No -race, it'd slow everything down, & -v so the results are printed.
       - go test -count=1 -v -timeout 30m -run '^TestBench' ./projects/doup_proxy/tests
+
+  bench:host:
+    desc: Benchmarks a plugin's containers through their sidecar proxy against no proxy at all, running `cargo update`.
+    summary: |
+      Resolves the Rust probes' cargo workspace against the crates.io sparse index in docker.io/library/rust:slim,
+      with cold & warm CARGO_HOMEs & response caches, so needs docker & the network. Builds the proxy's image first.
+      See the Benchmarks section of projects/doup_host/README.md.
+    deps:
+      - build:proxy:image
+    env:
+      DOUP_BENCH: "1"
+      DOUP_TEST_PROXY_IMAGE: "{{.PROXY_IMAGE}}:{{.VERSION}}"
+    cmds:
+      # No -race, it'd slow everything down, & -v so the results are printed.
+      - go test -count=1 -v -timeout 30m -run '^TestBench' ./projects/doup_host/tests
 
   build:proxy:
     desc: Cross-compiles doup_proxy, the sidecar run beside every plugin container, for linux (amd64 & arm64).
@@ -244,3 +260,42 @@ tasks:
       - mkdir -p {{.TASKFILE_DIR}}/projects/doup_wit/bin
       - wkg build --wit-dir . -o {{.TASKFILE_DIR}}/projects/doup_wit/bin/doup-plugin.wasm
       - wkg build --wit-dir ./sync -o {{.TASKFILE_DIR}}/projects/doup_wit/bin/doup-plugin-sync.wasm
+
+  build:host:bindings:
+    desc: Generates doup_host's Go bindings of the plugin worlds (WASI 0.3 & its 0.2 twin) with wazy-bindgen.
+    summary: |
+      Commit the result, see projects/doup_host/README.md.
+    deps:
+      - build:wit
+    sources:
+      - projects/doup_wit/plugin.wit
+      - projects/doup_wit/sync/plugin.wit
+      - projects/doup_host/src/generate.go
+      - projects/doup_host/go.mod
+    generates:
+      - projects/doup_host/src/bindings/**/*.go
+    cmds:
+      - go generate ./projects/doup_host/src
+
+  build:host:fixtures:
+    desc: Builds the probe plugins doup_host's integration tests run (TinyGo for WASI 0.2, Rust for 0.3) in docker.
+    summary: |
+      The built probes (projects/doup_host/tests/fixtures/bin) are committed, so neither CI nor the tests compile them.
+      Rebuild & commit them after changing a probe or the plugin contract. Needs docker & the network (to pull the
+      toolchains' images & the probes' dependencies). See projects/doup_host/tests/fixtures/README.md.
+    deps:
+      - build:wit
+    sources:
+      - projects/doup_wit/sync/plugin.wit
+      - projects/doup_host/scripts/build-fixtures.ts
+      - projects/doup_host/tests/fixtures/tinygo/**/*.go
+      - projects/doup_host/tests/fixtures/tinygo/go.*
+      - projects/doup_host/tests/fixtures/tinygo/**/*.wit
+      - projects/doup_host/tests/fixtures/rust/**/*.rs
+      - projects/doup_host/tests/fixtures/rust/**/Cargo.*
+      - exclude: projects/doup_host/tests/fixtures/tinygo/gen/**/*
+      - exclude: projects/doup_host/tests/fixtures/tinygo/wit/deps/doup-go-plugin-sync/*
+    generates:
+      - projects/doup_host/tests/fixtures/bin/*.wasm
+    cmds:
+      - bun projects/doup_host/scripts/build-fixtures.ts
