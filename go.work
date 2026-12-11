@@ -6,4 +6,5 @@ use (
 	./projects/doup_git
 	./projects/doup_git/tests
 	./projects/doup_proxy
+	./projects/doup_proxy/tests
 )

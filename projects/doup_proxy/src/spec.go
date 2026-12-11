@@ -3,6 +3,8 @@ package src
 import (
 	"encoding/json/v2"
 	"fmt"
+	"net/netip"
+	"os"
 )
 
 // PlaceholderPrefix starts every placeholder, followed by 40 hex chars.
@@ -202,4 +204,161 @@ type CacheOptions struct {
 // DefaultCacheOptions is a 1 GiB cache that holds responses of up to 100 MiB.
 func DefaultCacheOptions() CacheOptions {
 	return CacheOptions{MaxSize: 1024 * 1024 * 1024, MaxEntrySize: 100 * 1024 * 1024}
+}
+
+// SessionSpec is one plugin's view of the network.
+type SessionSpec struct {
+	// ID identifies the session in logs.
+	ID string `json:"id"`
+
+	// Allow is the plugin's allow list, empty allows every public destination, see Rule & Policy.
+	Allow []string `json:"allow,omitzero"`
+
+	// Deny always wins over Allow.
+	Deny []string `json:"deny,omitzero"`
+
+	// BotAllow is the bot config's allow list: when not empty, a destination must match it as well as Allow. A
+	// ceiling that Allow can't widen.
+	BotAllow []string `json:"bot_allow,omitzero"`
+
+	// Cache is whether the session's requests may be answered from & stored in the response cache.
+	Cache bool `json:"cache,omitzero"`
+
+	Secrets []SessionSecret `json:"secrets,omitzero"`
+}
+
+// CacheStats is how many responses a cache holds & their total size.
+type CacheStats struct {
+	Entries uint64 `json:"entries"`
+	// Size in bytes.
+	Size uint64 `json:"size"`
+}
+
+// GithubIDToken is where GitHub Actions hands out OIDC ID tokens, see
+// <https://docs.github.com/en/actions/reference/security/oidc>.
+//
+// It formats without its RequestToken, so printing it never leaks it.
+type GithubIDToken struct {
+	// RequestURL is `ACTIONS_ID_TOKEN_REQUEST_URL`.
+	RequestURL string `json:"request_url"`
+
+	// RequestToken is `ACTIONS_ID_TOKEN_REQUEST_TOKEN`.
+	RequestToken string `json:"request_token"`
+}
+
+// GithubIDTokenFromEnv reads `ACTIONS_ID_TOKEN_REQUEST_URL` & `ACTIONS_ID_TOKEN_REQUEST_TOKEN`, nil unless both are
+// set, ie: when not in GitHub Actions or without the `id-token: write` permission.
+func GithubIDTokenFromEnv() *GithubIDToken {
+	url, token := os.Getenv("ACTIONS_ID_TOKEN_REQUEST_URL"), os.Getenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
+	if url == "" || token == "" {
+		return nil
+	}
+	return &GithubIDToken{RequestURL: url, RequestToken: token}
+}
+
+func (t GithubIDToken) String() string {
+	return fmt.Sprintf("GithubIDToken{RequestURL: %q, RequestToken: <redacted>}", t.RequestURL)
+}
+
+func (t GithubIDToken) GoString() string {
+	return t.String()
+}
+
+// ProxyConfig is what the sidecar proxy reads from stdin, as one line of JSON.
+type ProxyConfig struct {
+	// ListenAddress is the only address the proxy listens on, its address on the plugin's network. So it can't be
+	// used from any other network it's on.
+	ListenAddress netip.Addr `json:"listen_address"`
+
+	// Port defaults to ProxyPort.
+	Port uint16 `json:"port,omitzero"`
+
+	Session SessionSpec `json:"session"`
+
+	// Cache is nil to turn the response cache off, otherwise it's kept in CacheDir.
+	Cache *CacheOptions `json:"cache,omitzero"`
+
+	// IDToken is for OIDC secrets, nil when there's nowhere to get an ID token from.
+	IDToken *GithubIDToken `json:"id_token,omitzero"`
+}
+
+// UnmarshalJSON defaults Port to ProxyPort.
+func (c *ProxyConfig) UnmarshalJSON(data []byte) error {
+	type plain ProxyConfig
+	config := plain{Port: ProxyPort}
+	if err := json.Unmarshal(data, &config); err != nil {
+		return err
+	}
+	*c = ProxyConfig(config)
+	return nil
+}
+
+// ProxyEvent is what the sidecar proxy writes to stdout, one line of JSON each. Exactly one field is set, it's
+// tagged by the field's name, eg: `{"ready":{"version":"1","ca_cert_pem":"..."}}`.
+type ProxyEvent struct {
+	// Ready is sent once the proxy is listening.
+	Ready *ReadyEvent `json:"ready,omitzero"`
+
+	// Log is sent for every request a plugin made.
+	Log *LogEntry `json:"log,omitzero"`
+
+	// Error is sent when the proxy could not start.
+	Error *ErrorEvent `json:"error,omitzero"`
+}
+
+// ReadyEvent is sent once the proxy is listening.
+type ReadyEvent struct {
+	Version string `json:"version"`
+
+	// CACertPEM is the proxy's throwaway CA, which plugins must trust. Its private key never leaves the proxy.
+	CACertPEM string `json:"ca_cert_pem"`
+}
+
+// ErrorEvent is sent when the proxy could not start.
+type ErrorEvent struct {
+	Message string `json:"message"`
+}
+
+// Decision is whether a request was sent on.
+type Decision string
+
+const (
+	DecisionAllowed Decision = "allowed"
+	DecisionDenied  Decision = "denied"
+	DecisionError   Decision = "error"
+)
+
+// CacheStatus is how the response cache took part in a request.
+type CacheStatus string
+
+const (
+	// CacheHit was answered from the cache.
+	CacheHit CacheStatus = "hit"
+	// CacheRevalidated was answered from the cache, after the upstream confirmed it is still valid.
+	CacheRevalidated CacheStatus = "revalidated"
+	// CacheMiss could have been answered from the cache, but wasn't in it.
+	CacheMiss CacheStatus = "miss"
+	// CacheBypass didn't use the cache.
+	CacheBypass CacheStatus = "bypass"
+)
+
+// LogEntry is one request a plugin made.
+type LogEntry struct {
+	SessionID string `json:"session_id"`
+	RequestID string `json:"request_id"`
+	// Time is RFC 3339.
+	Time   string `json:"time"`
+	Method string `json:"method"`
+	// URL is the URL that was requested, it never contains a secret.
+	URL string `json:"url"`
+	// Status is the status the plugin received, nil if it received none.
+	Status   *int     `json:"status"`
+	Decision Decision `json:"decision"`
+	// Reason is why the request was denied or failed.
+	Reason *string     `json:"reason"`
+	Cache  CacheStatus `json:"cache"`
+	// DurationMS is the time until the response's headers were received.
+	DurationMS float64 `json:"duration_ms"`
+	// SecretsUsed are the names of the secrets that were injected into the request.
+	SecretsUsed []string `json:"secrets_used"`
 }

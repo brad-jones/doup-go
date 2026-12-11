@@ -52,3 +52,42 @@ func TestOIDCCredentialsRejectUnknownFieldsAndProviders(t *testing.T) {
 	_, err := json.Marshal(OIDCCredential{})
 	assert.Error(t, err)
 }
+
+func TestEventsAreTaggedByTheirKind(t *testing.T) {
+	event := ProxyEvent{Ready: &ReadyEvent{Version: "1", CACertPEM: "pem"}}
+	text, err := json.Marshal(event)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"ready":{"version":"1","ca_cert_pem":"pem"}}`, string(text))
+	var back ProxyEvent
+	require.NoError(t, json.Unmarshal(text, &back))
+	assert.Equal(t, event, back)
+
+	text, err = json.Marshal(ProxyEvent{Log: &LogEntry{Decision: DecisionAllowed, Cache: CacheBypass}})
+	require.NoError(t, err)
+	assert.Contains(t, string(text), `"status":null`)
+	assert.Contains(t, string(text), `"secrets_used":[]`)
+}
+
+func TestProxyConfigDefaultsItsPort(t *testing.T) {
+	var config ProxyConfig
+	require.NoError(t, json.Unmarshal([]byte(`{"listen_address":"10.0.0.2","session":{"id":"s"}}`), &config))
+	assert.Equal(t, ProxyPort, config.Port)
+	assert.Equal(t, "10.0.0.2", config.ListenAddress.String())
+	assert.Nil(t, config.Cache)
+
+	require.NoError(t, json.Unmarshal([]byte(`{"listen_address":"::1","port":8080,"session":{"id":"s"}}`), &config))
+	assert.Equal(t, uint16(8080), config.Port)
+}
+
+func TestGithubIDTokensAreRedacted(t *testing.T) {
+	token := GithubIDToken{RequestURL: "https://gh.example/token", RequestToken: "hunter2"}
+	for _, verb := range []string{"%v", "%+v", "%#v", "%s"} {
+		assert.NotContains(t, fmt.Sprintf(verb, token), "hunter2", verb)
+	}
+
+	t.Setenv("ACTIONS_ID_TOKEN_REQUEST_URL", "https://gh.example/token")
+	t.Setenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "")
+	assert.Nil(t, GithubIDTokenFromEnv())
+	t.Setenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "hunter2")
+	assert.Equal(t, &token, GithubIDTokenFromEnv())
+}
