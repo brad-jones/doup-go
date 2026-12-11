@@ -54,9 +54,10 @@ projects/<project_name>/
 
 #### Why `go.work` registration matters
 
-The Taskfile discovers modules by reading `go.work` (`go work edit -json`). `task lint` lints every registered module,
-`task test:unit` tests every module whose path does _not_ end in `/tests`, and `task test:integration` tests only those
-that do. An unregistered module is silently skipped by all of them.
+The Taskfile discovers modules by reading `go.work` (`go work edit -json`). `task lint` lints every registered module (&
+checks each is tidy), `task tidy` tidies them all, `task test:unit` tests every module whose path does _not_ end in
+`/tests`, and `task test:integration` tests only those that do. An unregistered module is silently skipped by all of
+them.
 
 #### Creating a new module
 
@@ -72,4 +73,5 @@ cd projects/<project_name>/tests && go mod init github.com/brad-jones/doup-go/pr
 go work use ./projects/<project_name>/tests
 ```
 
-Then add `src/*.go` (+ unit tests), `lib.go`, and `README.md`, and verify with `task lint` and `task test`.
+Then add `src/*.go` (+ unit tests), `lib.go`, and `README.md`, run `task tidy` (see the instructions on keeping every
+module tidy on its own), and verify with `task lint` and `task test`.
