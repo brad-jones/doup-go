@@ -19,6 +19,8 @@ golangci-lint = ">=2.16.0,<3"
 jaq = ">=3.2.0,<4"
 tinygo = ">=0.45.0,<0.46"
 wkg = ">=0.16.3,<0.17"
+moonbit = ">=1.0.0rc2,<2"
+wit-bindgen = ">=0.64.0,<0.65"
 
 [target.win-64.dependencies]
 apm = ">=0.40.1,<0.41"
@@ -27,6 +29,8 @@ golangci-lint = ">=2.16.0,<3"
 jaq = ">=3.2.0,<4"
 tinygo = ">=0.45.0,<0.46"
 wkg = ">=0.16.3,<0.17"
+moonbit = ">=1.0.0rc2,<2"
+wit-bindgen = ">=0.64.0,<0.65"
 
 [target.unix.activation.env]
 PATH = "$PIXI_PROJECT_ROOT/scripts:$PATH"

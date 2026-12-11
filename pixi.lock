@@ -131,9 +131,11 @@ environments:
       - conda: https://prefix.dev/brads-forge/linux-64/gopls-0.24.0-h81b34b9_0.conda
       - conda: https://prefix.dev/brads-forge/linux-64/gotestsum-1.13.0-h81b34b9_0.conda
       - conda: https://prefix.dev/brads-forge/linux-64/lefthook-2.3.2-h81b34b9_2.conda
+      - conda: https://prefix.dev/brads-forge/linux-64/moonbit-1.0.0rc2-h81b34b9_0.conda
       - conda: https://prefix.dev/brads-forge/linux-64/task-3.55.0-h81b34b9_2.conda
       - conda: https://prefix.dev/brads-forge/linux-64/tinygo-0.45.0-h81b34b9_0.conda
       - conda: https://prefix.dev/brads-forge/linux-64/wasm-tools-1.264.0-gnu_h6cfd777_0.conda
+      - conda: https://prefix.dev/brads-forge/linux-64/wit-bindgen-0.64.0-h6cfd777_0.conda
       - conda: https://prefix.dev/brads-forge/linux-64/wkg-0.16.3-h81b34b9_0.conda
       - conda: https://prefix.dev/brads-forge/noarch/apm-0.40.1-pyh39481bf_2.conda
       linux-aarch64:
@@ -233,9 +235,11 @@ environments:
       - conda: https://prefix.dev/brads-forge/linux-aarch64/gopls-0.24.0-he672143_0.conda
       - conda: https://prefix.dev/brads-forge/linux-aarch64/gotestsum-1.13.0-he672143_0.conda
       - conda: https://prefix.dev/brads-forge/linux-aarch64/lefthook-2.3.2-he672143_2.conda
+      - conda: https://prefix.dev/brads-forge/linux-aarch64/moonbit-1.0.0rc2-he672143_0.conda
       - conda: https://prefix.dev/brads-forge/linux-aarch64/task-3.55.0-he672143_2.conda
       - conda: https://prefix.dev/brads-forge/linux-aarch64/tinygo-0.45.0-he672143_0.conda
       - conda: https://prefix.dev/brads-forge/linux-aarch64/wasm-tools-1.264.0-gnu_h703ef7a_0.conda
+      - conda: https://prefix.dev/brads-forge/linux-aarch64/wit-bindgen-0.64.0-h703ef7a_0.conda
       - conda: https://prefix.dev/brads-forge/linux-aarch64/wkg-0.16.3-he672143_0.conda
       - conda: https://prefix.dev/brads-forge/noarch/apm-0.40.1-pyh39481bf_2.conda
       osx-arm64:
@@ -331,9 +335,11 @@ environments:
       - conda: https://prefix.dev/brads-forge/osx-arm64/gopls-0.24.0-he8ea13f_0.conda
       - conda: https://prefix.dev/brads-forge/osx-arm64/gotestsum-1.13.0-he8ea13f_0.conda
       - conda: https://prefix.dev/brads-forge/osx-arm64/lefthook-2.3.2-he8ea13f_2.conda
+      - conda: https://prefix.dev/brads-forge/osx-arm64/moonbit-1.0.0rc2-he8ea13f_0.conda
       - conda: https://prefix.dev/brads-forge/osx-arm64/task-3.55.0-he8ea13f_2.conda
       - conda: https://prefix.dev/brads-forge/osx-arm64/tinygo-0.45.0-he8ea13f_0.conda
       - conda: https://prefix.dev/brads-forge/osx-arm64/wasm-tools-1.264.0-he8ea13f_0.conda
+      - conda: https://prefix.dev/brads-forge/osx-arm64/wit-bindgen-0.64.0-he8ea13f_0.conda
       - conda: https://prefix.dev/brads-forge/osx-arm64/wkg-0.16.3-he8ea13f_0.conda
       win-64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda
@@ -433,9 +439,11 @@ environments:
       - conda: https://prefix.dev/brads-forge/win-64/gopls-0.24.0-h3c70cbc_0.conda
       - conda: https://prefix.dev/brads-forge/win-64/gotestsum-1.13.0-h3c70cbc_0.conda
       - conda: https://prefix.dev/brads-forge/win-64/lefthook-2.3.2-h3c70cbc_2.conda
+      - conda: https://prefix.dev/brads-forge/win-64/moonbit-1.0.0rc2-h3c70cbc_0.conda
       - conda: https://prefix.dev/brads-forge/win-64/task-3.55.0-h3c70cbc_2.conda
       - conda: https://prefix.dev/brads-forge/win-64/tinygo-0.45.0-h3c70cbc_0.conda
       - conda: https://prefix.dev/brads-forge/win-64/wasm-tools-1.264.0-h3c70cbc_0.conda
+      - conda: https://prefix.dev/brads-forge/win-64/wit-bindgen-0.64.0-h3c70cbc_0.conda
       - conda: https://prefix.dev/brads-forge/win-64/wkg-0.16.3-h3c70cbc_0.conda
       win-arm64:
       - conda: https://prefix.dev/brads-forge/win-arm64/bun-1.4.5-hbd7a577_4.conda
@@ -3105,6 +3113,13 @@ packages:
   run_exports: {}
   size: 5314018
   timestamp: 1796860391092
+- conda: https://prefix.dev/brads-forge/linux-64/moonbit-1.0.0rc2-h81b34b9_0.conda
+  sha256: bff8205b84795495401d23fe89029717c9cb9f969d4d424944fd1afe2a0bc2fc
+  md5: 07e540ce914f3b3f097f70f4e1e8a95c
+  license: LicenseRef-MoonBit-Public-Source-License
+  run_exports: {}
+  size: 107645660
+  timestamp: 1796981479169
 - conda: https://prefix.dev/brads-forge/linux-64/task-3.55.0-h81b34b9_2.conda
   sha256: 47b15b1a67694fd5cef978f39c5946b316889c3b79bb15ead18e8b7818a5bce0
   md5: d96545ad20ee5089aa6dc92e87c21aa9
@@ -3131,6 +3146,15 @@ packages:
   run_exports: {}
   size: 4896939
   timestamp: 1796860109226
+- conda: https://prefix.dev/brads-forge/linux-64/wit-bindgen-0.64.0-h6cfd777_0.conda
+  sha256: e582cca9910ac883774c72fa3cc54a34a63533712a39168dfe92e040a7284ef8
+  md5: 568a9e76e0c9c68bb2027fe6085bb377
+  depends:
+  - __glibc >=2.28
+  license: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
+  run_exports: {}
+  size: 4910612
+  timestamp: 1796978535080
 - conda: https://prefix.dev/brads-forge/linux-64/wkg-0.16.3-h81b34b9_0.conda
   sha256: 2a8c857d689e395fccdb23a2041416eaa5dcc385a15d55969e5915052a68cdac
   md5: 7f5e033d8aec0149649804d96f166043
@@ -3180,6 +3204,13 @@ packages:
   run_exports: {}
   size: 4741531
   timestamp: 1796686891681
+- conda: https://prefix.dev/brads-forge/linux-aarch64/moonbit-1.0.0rc2-he672143_0.conda
+  sha256: 1711258970662602928991202303fa1ce7016208cd6e3dbb09fa983cb25a4722
+  md5: 632a7ec3d77dd9324c416631744f6580
+  license: LicenseRef-MoonBit-Public-Source-License
+  run_exports: {}
+  size: 119565839
+  timestamp: 1796981527861
 - conda: https://prefix.dev/brads-forge/linux-aarch64/task-3.55.0-he672143_2.conda
   sha256: a322a2da676c93add9369797e316a769489324ca03c341c7eb9cea1f49b7d4bc
   md5: ef91c45ce896cd707b396b85120d5d68
@@ -3206,6 +3237,15 @@ packages:
   run_exports: {}
   size: 4896657
   timestamp: 1796860125251
+- conda: https://prefix.dev/brads-forge/linux-aarch64/wit-bindgen-0.64.0-h703ef7a_0.conda
+  sha256: ff18a94e52adddccfbcfb4ea9110ded67aaeccfda4f19a7ab9e1b7205c8f8c5b
+  md5: a9d580543b1462651432754824ca8cde
+  depends:
+  - __glibc >=2.28
+  license: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
+  run_exports: {}
+  size: 4918886
+  timestamp: 1796978542809
 - conda: https://prefix.dev/brads-forge/linux-aarch64/wkg-0.16.3-he672143_0.conda
   sha256: b9934a605d00c97b725b4357d1c2d4e6c39ca97cd03d90bf76d08323b48bdbeb
   md5: cf630f6b0f3153f6ac39fbb36c74f95e
@@ -3282,6 +3322,13 @@ packages:
   run_exports: {}
   size: 4985592
   timestamp: 1796860400215
+- conda: https://prefix.dev/brads-forge/osx-arm64/moonbit-1.0.0rc2-he8ea13f_0.conda
+  sha256: 1741ca269d021234defe94c9ef0d22b0d0eeba2ad8113667879b72497daa07cf
+  md5: bff221ac1411176a44557042c8d40a6b
+  license: LicenseRef-MoonBit-Public-Source-License
+  run_exports: {}
+  size: 100011486
+  timestamp: 1796981481945
 - conda: https://prefix.dev/brads-forge/osx-arm64/task-3.55.0-he8ea13f_2.conda
   sha256: 94b6e785bc8551ddf8dffc5f5ddb633aae684f6c947a96e43eba39a8f9a76ae3
   md5: 79ae0f9c20326dac927fe16c84c227ae
@@ -3306,6 +3353,13 @@ packages:
   run_exports: {}
   size: 4249807
   timestamp: 1796860052187
+- conda: https://prefix.dev/brads-forge/osx-arm64/wit-bindgen-0.64.0-he8ea13f_0.conda
+  sha256: c87517adb0511cde351d0365378b294aa2f0af40ec21d5bebcf3cb66a90f375e
+  md5: 07229ba44199115df0da544b49078eeb
+  license: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
+  run_exports: {}
+  size: 4273939
+  timestamp: 1796978576432
 - conda: https://prefix.dev/brads-forge/osx-arm64/wkg-0.16.3-he8ea13f_0.conda
   sha256: 0636cabea76f0fc51a136b5aa77b3a620339c3dcb86b0428690c8940ff688aa9
   md5: f663533548a33e3b60b1a4bd7e30b06d
@@ -3355,6 +3409,13 @@ packages:
   run_exports: {}
   size: 5480185
   timestamp: 1796860391198
+- conda: https://prefix.dev/brads-forge/win-64/moonbit-1.0.0rc2-h3c70cbc_0.conda
+  sha256: 274d17983c886b9db57c233317715036241044064c158bcceb486be968c1e967
+  md5: 4405c6dc6707616ce8fd0179f99eb18c
+  license: LicenseRef-MoonBit-Public-Source-License
+  run_exports: {}
+  size: 99048935
+  timestamp: 1796981549151
 - conda: https://prefix.dev/brads-forge/win-64/task-3.55.0-h3c70cbc_2.conda
   sha256: b4122f70c06b9e04afd33c8a769d1475777e4783d44d5d4e4346dd15d7039522
   md5: f5ee73c6a7d9ed95b260742995fcb03a
@@ -3379,6 +3440,13 @@ packages:
   run_exports: {}
   size: 4040086
   timestamp: 1796860015385
+- conda: https://prefix.dev/brads-forge/win-64/wit-bindgen-0.64.0-h3c70cbc_0.conda
+  sha256: 245aa26a928ae610dcb18669fdd698252978d7229c20b838be7eacea033f311d
+  md5: faf5a4d8a025ed66108583c0ca48df8c
+  license: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
+  run_exports: {}
+  size: 4034001
+  timestamp: 1796978541195
 - conda: https://prefix.dev/brads-forge/win-64/wkg-0.16.3-h3c70cbc_0.conda
   sha256: 462024fdbb1800c178272a7d7f86cf1502067e635e6cf88f7b040520ed869083
   md5: 709e1b89c934a26eacb33a46034ea2c0
