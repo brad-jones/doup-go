@@ -9,4 +9,6 @@ use (
 	./projects/doup_git/tests
 	./projects/doup_proxy
 	./projects/doup_proxy/tests
+	./projects/doup_wkg
+	./projects/doup_wkg/tests
 )
