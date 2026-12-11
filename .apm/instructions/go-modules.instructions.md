@@ -80,4 +80,6 @@ module tidy on its own), and verify with `task lint` and `task test`.
 
 doup's own WASM plugins (`projects/doup_plugins/<kind>/<plugin_name>/`) are programs, not libraries, so they have a
 `main.go` (`package main`, only wiring the plugin's exports to `src`) rather than `lib.go`, plus WIT & generated
-bindings. Everything else above still applies. See `projects/doup_plugins/README.md` before creating or changing one.
+bindings. Everything else above still applies. Plugins written in another language (eg: MoonBit) aren't Go modules at
+all: only their `tests/` module (Go smoke tests) is registered in `go.work`. See `projects/doup_plugins/README.md`
+before creating or changing one.
