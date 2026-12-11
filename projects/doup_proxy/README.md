@@ -120,7 +120,8 @@ otherwise, keeps its cache in `CacheDir` (`/cache`) when `cache` is set, & mints
 set. It stops once stdin is closed (so it never outlives the host), or on `SIGINT`/`SIGTERM`.
 
 The host (not yet ported, see `doup_plugin_host::network` & `host::container_runner` in the Rust repo) runs the proxy
-for each container like so:
+for each container like so (steps 1 to 3, 6 & 7 are a [doup_container](../doup_container/README.md#sandboxes)
+`Sandbox`):
 
 1. Docker Engine 28 or newer is required, for isolated bridge gateways, which keep the host off the plugin's network.
 2. Creates an internal network `doup-<random>` with isolated gateways, labelled `dev.doup.managed=true`.

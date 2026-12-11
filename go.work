@@ -3,6 +3,8 @@ go 1.27.5
 use (
 	./projects/doup_config
 	./projects/doup_config/tests
+	./projects/doup_container
+	./projects/doup_container/tests
 	./projects/doup_git
 	./projects/doup_git/tests
 	./projects/doup_proxy
